@@ -331,12 +331,12 @@ struct ConnectView: View {
                 ToggleRow(
                     symbol: "textformat.size",
                     title: L10n.t(
-                        "Crisp small window (Native res · OpenGL)",
-                        "선명한 작은 창 (원본 해상도·OpenGL)"
+                        "Crisp small window (HEVC · OpenGL)",
+                        "선명한 작은 창 (HEVC·OpenGL)"
                     ),
                     caption: L10n.t(
-                        "Native resolution · 16 Mbps · OpenGL filtering keeps text sharp when the window is small",
-                        "원본 해상도 · 16Mbps · OpenGL 보정으로 창을 줄여도 글자가 또렷하게"
+                        "Native resolution · HEVC 24 Mbps · OpenGL mipmap filtering keeps text sharp; H.264 if the phone can't encode HEVC",
+                        "원본 해상도 · HEVC 24Mbps · OpenGL 밉맵 보정으로 창을 줄여도 또렷하게 (H.265 미지원 기기는 H.264로 자동 전환)"
                     ),
                     isOn: $model.options.crispSmallWindow
                 )

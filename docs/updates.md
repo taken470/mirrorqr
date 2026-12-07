@@ -16,19 +16,19 @@ https://raw.githubusercontent.com/taken470/droidqr/main/control.json   ← 예�
 
 ```json
 {
-  "version": "1.2.3",
-  "build": "7",
-  "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.3/MirrorQR-v1.2.3.zip",
+  "version": "1.2.4",
+  "build": "8",
+  "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.4/MirrorQR-v1.2.4.zip",
   "sha256": "…64자리 16진수…",
-  "notes": "v1.2.3 — 원본 해상도·OpenGL 화질\n· …",
-  "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.3"
+  "notes": "v1.2.4 — HEVC 24Mbps·OpenGL 화질\n· …",
+  "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.4"
 }
 ```
 
 | 칸 | 뜻 |
 |---|---|
-| `version` | 새 버전 번호 (`1.2.3`) — 지금 앱과 숫자로 견준다 |
-| `build` | 빌드 번호 (`7`) — 번호가 같을 때만 견준다 |
+| `version` | 새 버전 번호 (`1.2.4`) — 지금 앱과 숫자로 견준다 |
+| `build` | 빌드 번호 (`8`) — 번호가 같을 때만 견준다 |
 | `url` | 내려받을 `.zip` 주소 (**https** 만 받는다) |
 | `sha256` | 그 zip 의 sha256 — 다르면 설치하지 않는다 |
 | `notes` | 업데이트 창에 보여 줄 소식 (8줄까지) |
@@ -53,11 +53,10 @@ https://raw.githubusercontent.com/taken470/droidqr/main/control.json   ← 예�
 zip 의 바이트는 빌드마다 달라지므로(압축 시각), sha256 은 **실제로 올린 자산**에서 다시 계산해 적는다:
 
 ```bash
-shasum -a 256 MirrorQR-v1.2.3.zip
+shasum -a 256 MirrorQR-v1.2.4.zip
 ```
 
-## 아직 공개 전일 때
+## 공개 상태
 
-지금은 저장소가 **비공개**이고 공개 릴리스가 아직 없다. 그래서 앱의 「업데이트 확인…」 은
-"지금은 최신 버전이거나 비공개 저장소 상태입니다" 라고 친절히 안내하고 끝난다.
-저장소를 공개하고 위 3~5단계를 마치면 같은 버튼이 실제로 업데이트를 설치한다.
+저장소는 **공개**(`taken470/mirrorqr`, MIT)이고 `control.json` 도 `main` 에 있다.
+앱의 「업데이트 확인…」 은 이 피드를 읽어 새 버전이 있으면 바로 설치한다.

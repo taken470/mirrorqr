@@ -93,22 +93,29 @@ enum SelfTest {
 
         // scrcpy 옵션 · 키보드 전환
         check(ScrcpyOptions().keyboardMode == .uhid, "키보드 기본값 UHID")
+        check(ScrcpyOptions().videoCodec == .h265, "영상 코덱 기본값 H.265")
         let uhid = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: true, stayAwake: true, keyboardMode: .uhid)
         check(
             uhid.arguments(serial: "192.168.0.126:45337") == [
-                "--keyboard=uhid", "--video-bit-rate=16M",
+                "--keyboard=uhid", "--video-codec=h265", "--video-bit-rate=24M",
                 "--render-driver=opengl",
                 "--always-on-top", "--stay-awake", "--serial=192.168.0.126:45337"
             ],
             "scrcpy 인자 (UHID)"
         )
         check(uhid.arguments().contains("--render-driver=opengl"), "작은 창 — OpenGL 렌더러")
+        check(uhid.arguments().contains("--video-codec=h265"), "작은 창 — H.265 기본")
+        check(uhid.arguments().contains("--video-bit-rate=24M"), "작은 창 — 24Mbps")
         check(!uhid.arguments().contains { $0.hasPrefix("--max-size") }, "작은 창 — 원본 해상도 유지")
         check(!uhid.arguments().contains("--no-mipmaps"), "미프맵은 끄지 않는다")
+        let h264Fallback = uhid.withVideoCodec(.h264).arguments()
+        check(h264Fallback.contains("--video-codec=h264"), "H.264 폴백 인자")
+        check(!h264Fallback.contains("--video-codec=h265"), "폴백에 H.265 없음")
+        check(h264Fallback.contains("--video-bit-rate=24M"), "폴백도 24Mbps 유지")
         let sdk = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: false, stayAwake: false, keyboardMode: .sdk)
         check(
             sdk.arguments() == [
-                "--keyboard=sdk", "--video-bit-rate=16M",
+                "--keyboard=sdk", "--video-codec=h265", "--video-bit-rate=24M",
                 "--render-driver=opengl", "--turn-screen-off"
             ],
             "scrcpy 인자 (SDK)"
@@ -119,8 +126,32 @@ enum SelfTest {
             "선명한 작은 창 끔 — scrcpy 기본값"
         )
         check(!defaults.arguments().contains("--render-driver=opengl"), "끄면 렌더러 지정 없음")
+        check(!defaults.arguments().contains { $0.hasPrefix("--video-codec") }, "끄면 코덱 지정 없음")
         check(uhid.summary().contains("UHID"), "옵션 요약 UHID")
         check(sdk.summary().contains("SDK"), "옵션 요약 SDK")
+
+        // H.265 → H.264 자동 폴백 판단 (scrcpy 5.0.1 실제 오류 문구 기준)
+        let hevcFailure = """
+        [server] INFO: Device: samsung SM-G973N (Android 12)
+        [server] ERROR: Could not create default video encoder for h265
+        [server] INFO: Available video encoders:
+         --video/avc (h264)
+        """
+        check(VideoCodecFallback.shouldFallBack(toH264: hevcFailure), "H.265 인코더 없음 — 폴백")
+        let unknownEncoder = "[server] ERROR: Video encoder 'c2.qti.hevc.encoder' for h265 not found"
+        check(VideoCodecFallback.shouldFallBack(toH264: unknownEncoder), "H.265 인코더 이름 없음 — 폴백")
+        let decoderFailure = "ERROR: Decoder 'h265': no decoder for h265"
+        check(VideoCodecFallback.shouldFallBack(toH264: decoderFailure), "H.265 디코더 없음 — 폴백")
+        let normalRun = """
+        INFO: Renderer: opengl
+        INFO: OpenGL version: 4.1 ATI-4
+        INFO: Trilinear filtering enabled
+        [server] INFO: Using video encoder: 'c2.qti.hevc.encoder'
+        """
+        check(!VideoCodecFallback.shouldFallBack(toH264: normalRun), "정상 실행은 폴백 아님")
+        let unrelatedFailure = "[server] ERROR: Could not create default video encoder for h264"
+        check(!VideoCodecFallback.shouldFallBack(toH264: unrelatedFailure), "H.264 실패는 폴백 아님")
+        check(!VideoCodecFallback.shouldFallBack(toH264: ""), "로그 없음 — 폴백 아님")
 
         // 끊긴 무선 기기 정리 · 포트 변경 복구
         let staleList = """
@@ -396,6 +427,12 @@ enum SelfTest {
                     let version = CommandRunner.run(scrcpy, ["--version"], timeout: 15).output
                     check(version.contains("scrcpy"), "번들 scrcpy 실행")
                     info(version.split(separator: "\n").first.map(String.init) ?? "")
+                    // H.265 옵션을 실제 바이너리가 받는지 확인한다 (--no-mipmaps 와 함께 5.0.1 확인)
+                    let help = CommandRunner.run(scrcpy, ["--help"], timeout: 15).output
+                    check(help.contains("--video-codec="), "번들 scrcpy — 코덱 옵션 지원")
+                    check(help.contains("h265"), "번들 scrcpy — H.265 지원")
+                    check(help.contains("--render-driver"), "번들 scrcpy — 렌더러 옵션 지원")
+                    check(help.contains("--no-mipmaps"), "번들 scrcpy — 밉맵 옵션 지원")
                 }
             } else {
                 info("앱 번들 밖에서 실행 중 — 내장 도구 검사는 건너뜁니다")

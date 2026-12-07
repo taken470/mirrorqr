@@ -11,11 +11,13 @@ final class ConfigTests: XCTestCase {
     func testScrcpyArguments() {
         let options = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: true, stayAwake: true)
         XCTAssertEqual(options.keyboardMode, .uhid)
+        XCTAssertEqual(options.videoCodec, .h265)
         XCTAssertEqual(
             options.arguments(serial: "192.168.0.42:37123"),
             [
                 "--keyboard=uhid",
-                "--video-bit-rate=16M",
+                "--video-codec=h265",
+                "--video-bit-rate=24M",
                 "--render-driver=opengl",
                 "--always-on-top",
                 "--stay-awake",
@@ -26,7 +28,7 @@ final class ConfigTests: XCTestCase {
         let bare = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: false, stayAwake: false)
         XCTAssertEqual(
             bare.arguments(),
-            ["--keyboard=uhid", "--video-bit-rate=16M", "--render-driver=opengl"]
+            ["--keyboard=uhid", "--video-codec=h265", "--video-bit-rate=24M", "--render-driver=opengl"]
         )
 
         let all = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: true, stayAwake: true)
@@ -34,7 +36,8 @@ final class ConfigTests: XCTestCase {
             all.arguments(),
             [
                 "--keyboard=uhid",
-                "--video-bit-rate=16M",
+                "--video-codec=h265",
+                "--video-bit-rate=24M",
                 "--render-driver=opengl",
                 "--turn-screen-off",
                 "--always-on-top",
@@ -52,11 +55,19 @@ final class ConfigTests: XCTestCase {
         // 해상도를 줄이면(예: --max-size=1280) 세로가 긴 폰이 가로 576px 로 반 토막 나 글자가 뭉개진다.
         // 폰 원본 해상도를 그대로 받는다.
         XCTAssertFalse(crisp.contains { $0.hasPrefix("--max-size") })
-        XCTAssertTrue(crisp.contains("--video-bit-rate=16M"))
+        XCTAssertTrue(crisp.contains("--video-codec=h265"))
+        XCTAssertTrue(crisp.contains("--video-bit-rate=24M"))
         // macOS 기본 렌더러(metal)는 작은 창에서 글자 가로획을 빠뜨린다 — OpenGL 로 바꾼다.
         XCTAssertTrue(crisp.contains("--render-driver=opengl"))
         // OpenGL 에서는 미프맵이 자동으로 켜지므로 직접 끄면 안 된다.
         XCTAssertFalse(crisp.contains("--no-mipmaps"))
+
+        // H.265 인코더가 없는 기기는 같은 설정으로 H.264 만 바꿔 다시 시도한다.
+        let h264 = ScrcpyOptions(crispSmallWindow: true).withVideoCodec(.h264)
+        XCTAssertTrue(h264.arguments().contains("--video-codec=h264"))
+        XCTAssertFalse(h264.arguments().contains("--video-codec=h265"))
+        XCTAssertTrue(h264.arguments().contains("--video-bit-rate=24M"))
+        XCTAssertTrue(h264.arguments().contains("--render-driver=opengl"))
 
         // 원본 고해상도를 1:1로 쓰고 싶으면 끌 수 있다.
         let native = ScrcpyOptions(crispSmallWindow: false)
@@ -64,6 +75,7 @@ final class ConfigTests: XCTestCase {
         let arguments = native.arguments()
         XCTAssertFalse(arguments.contains { $0.hasPrefix("--max-size") })
         XCTAssertFalse(arguments.contains { $0.hasPrefix("--video-bit-rate") })
+        XCTAssertFalse(arguments.contains { $0.hasPrefix("--video-codec") })
         XCTAssertFalse(arguments.contains { $0.hasPrefix("--render-driver") })
         XCTAssertEqual(arguments, ["--keyboard=uhid", "--always-on-top", "--stay-awake"])
     }

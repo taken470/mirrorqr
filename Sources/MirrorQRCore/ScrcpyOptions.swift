@@ -52,40 +52,81 @@ public enum KeyboardMode: String, CaseIterable, Identifiable, Equatable {
     }
 }
 
+/// scrcpy 에 넘기는 영상 코덱.
+///
+/// 작은 창의 한글 획이 우글거리는 원인은 두 가지다.
+///   1. H.264 4:2:0 압축 노이즈 — 흰 글자/어두운 배경 경계에 모스키토 노이즈·링잉이 생긴다.
+///   2. 1배율(비-HiDPI) 모니터에서 3배 이상 축소할 때의 축소 필터링.
+/// 2번은 `--render-driver=opengl` 의 밉맵·트라이리니어가 맡고, 1번을 H.265(HEVC)와
+/// 높은 비트레이트로 줄인다. HEVC 는 같은 화질에서 H.264 보다 대략 30~50% 적은 비트를 쓴다.
+public enum VideoCodec: String, CaseIterable, Equatable {
+    case h264
+    case h265
+
+    /// scrcpy `--video-codec=` 값.
+    public var flagValue: String { rawValue }
+
+    /// 화면·기록에 쓰는 이름.
+    public var displayName: String {
+        switch self {
+        case .h264: return "H.264"
+        case .h265: return "H.265"
+        }
+    }
+}
+
 /// scrcpy 실행 옵션. 화면의 토글과 실제 명령줄이 1:1로 맞도록 여기서만 만든다.
 public struct ScrcpyOptions: Equatable {
     public var turnScreenOff: Bool
     public var alwaysOnTop: Bool
     public var stayAwake: Bool
     public var keyboardMode: KeyboardMode
-    /// 창을 작게 줄여 써도 글자가 자글자글해지지 않게 한다 (원본 해상도 · 16M · OpenGL).
-    /// 폰 원본 해상도를 16Mbps 로 받고 OpenGL 밉맵 축소 보정을 쓴다. 끄면 scrcpy 기본값으로 돌아간다.
+    /// 창을 작게 줄여 써도 글자가 자글자글해지지 않게 한다 (원본 해상도 · HEVC 24M · OpenGL).
+    /// 끄면 scrcpy 기본값(h264 8M · 기본 렌더러)으로 돌아간다.
     public var crispSmallWindow: Bool
+    /// 선명한 작은 창에서 쓸 영상 코덱. 기본 H.265, 기기가 못 만들면 앱이 H.264로 자동 전환한다.
+    public var videoCodec: VideoCodec
+
+    /// 선명한 작은 창의 비트레이트. HEVC 24Mbps 면 1220×2712 화면의 정지 글자가 거의 원본에 가깝다.
+    public static let crispBitRate = "24M"
 
     public init(
         turnScreenOff: Bool = false,
         alwaysOnTop: Bool = true,
         stayAwake: Bool = true,
         keyboardMode: KeyboardMode = .uhid,
-        crispSmallWindow: Bool = true
+        crispSmallWindow: Bool = true,
+        videoCodec: VideoCodec = .h265
     ) {
         self.turnScreenOff = turnScreenOff
         self.alwaysOnTop = alwaysOnTop
         self.stayAwake = stayAwake
         self.keyboardMode = keyboardMode
         self.crispSmallWindow = crispSmallWindow
+        self.videoCodec = videoCodec
     }
 
-    public func arguments(serial: String? = nil) -> [String] {
+    /// 같은 설정에서 코덱만 바꾼 사본 (H.265 실패 시 H.264 폴백에 쓴다).
+    public func withVideoCodec(_ codec: VideoCodec) -> ScrcpyOptions {
+        var copy = self
+        copy.videoCodec = codec
+        return copy
+    }
+
+    public func arguments(serial: String? = nil, videoCodec codecOverride: VideoCodec? = nil) -> [String] {
         var arguments = ["--keyboard=\(keyboardMode.flagValue)"]
         if crispSmallWindow {
             // 해상도를 줄이지 않는다 — 폰 원본 해상도 그대로 받아야 작은 창에서도 한글 획이 살아 있다.
             // (`--max-size` 를 넣으면 2712px 세로 폰이 가로 576px 로 반 토막 나 글자가 뭉개진다.)
-            arguments.append("--video-bit-rate=16M")
+            // H.265 는 같은 비트에서 H.264 보다 압축 노이즈가 적어 글자 테두리가 덜 우글거린다.
+            let codec = codecOverride ?? videoCodec
+            arguments.append("--video-codec=\(codec.flagValue)")
+            arguments.append("--video-bit-rate=\(Self.crispBitRate)")
             // macOS 의 기본 렌더러(metal)는 SDL3 에서 트라이리니어·미프맵 축소 필터링을 하지 못해
-            // 창을 작게 줄이면 글자 가로획이 빠지고 깨진다 (Genymobile/scrcpy#40, PR #3895).
-            // OpenGL 쪽은 4.1 Core Profile 에서 미프맵·트라이리니어가 자동으로 켜지므로
-            // `--no-mipmaps` 는 넣지 않는다 (넣으면 오히려 꺼져 글자가 다시 깨진다).
+            // 창을 작게 줄이면 글자 가로획이 빠지고 깨진다 (scrcpy texture.c: OpenGL 렌더러가
+            // 아니면 "Trilinear filtering disabled (not an OpenGL renderer)").
+            // OpenGL 쪽은 3.0 Core 이상에서 밉맵·트라이리니어가 자동으로 켜지고 LOD 바이어스 -1 로
+            // 조금 더 선명하게 그린다. `--no-mipmaps` 는 넣지 않는다 (넣으면 오히려 꺼져 글자가 깨진다).
             arguments.append("--render-driver=opengl")
         }
         if turnScreenOff { arguments.append("--turn-screen-off") }

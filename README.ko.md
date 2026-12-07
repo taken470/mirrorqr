@@ -60,10 +60,12 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
 - **드래그 앤 드롭 파일 전송** — 연결 화면 어디에나 파일을 끌어다 놓거나(또는 *파일 보내기*)
   고르면 `adb push` 로 폰의 `/sdcard/Download` 에 보내고, 사진·영상·음악은 미디어 스캔까지 알려
   갤러리·파일 앱에 바로 뜹니다.
-- **선명한 작은 창 (원본 해상도·OpenGL)** — 기본값 `--video-bit-rate=16M --render-driver=opengl`.
-  폰 원본 해상도를 줄이지 않고 16Mbps 로 받아, 창을 작게 줄여도 한글 획이 끊기지 않습니다.
-  (macOS 기본 metal 렌더러는 축소 필터링을 못 해 글자 가로획이 빠지므로 OpenGL 밉맵 축소
-  보정으로 그립니다. 끄면 scrcpy 기본값인 8Mbps · metal 로 돌아갑니다.)
+- **선명한 작은 창 (HEVC · OpenGL)** — 기본값 `--video-codec=h265 --video-bit-rate=24M --render-driver=opengl`.
+  폰 원본 해상도를 줄이지 않고 HEVC 24Mbps 로 받아, H.264 4:2:0 압축 노이즈(글자 테두리의
+  모스키토 노이즈·링잉)를 크게 줄입니다. macOS 기본 metal 렌더러는 축소 필터링을 못 해 글자
+  가로획이 빠지므로 OpenGL 밉맵(트라이리니어·LOD -1) 축소 보정으로 그립니다.
+  H.265 인코더가 없는 기기나 맥에서는 **같은 설정으로 H.264 로 자동 전환**해 화면이 뜨지 않는 일이
+  없습니다. 끄면 scrcpy 기본값인 8Mbps · h264 · metal 로 돌아갑니다.
 - **포트 변경 복구** — `offline` 으로 남은 무선 기기를 정리하고 새 mDNS 포트로 자동 재연결합니다.
 - **앱 안에서 업데이트** — **MirrorQR → 업데이트 확인…(⌘U)** 또는 사이드바 아래 같은 버튼.
   [`control.json`](control.json) 을 읽어 버전을 견주고, `.zip` 을 내려받아 `sha256` 을 검증한 뒤
@@ -75,7 +77,7 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
 
 ## 설치
 
-1. Releases 에서 `MirrorQR-v1.2.3.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
+1. Releases 에서 `MirrorQR-v1.2.4.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
 2. ad-hoc 서명이라 처음 한 번 Gatekeeper 가 묻습니다 — 앱을 **오른쪽 클릭 → 「열기」**.
    그래도 막히면:
    ```bash

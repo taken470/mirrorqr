@@ -146,6 +146,10 @@ final class AppModel: ObservableObject {
     private var logTimer: Timer?
     private var logTail = ScrcpyLog.Tail()
     private var highlightIDs = Set<String>()
+    /// 이번 scrcpy 실행이 시작될 때의 로그 파일 위치 (실패 원인만 읽기 위해).
+    private var launchLogOffset: UInt64 = 0
+    /// H.265 인코더를 만들지 못한 기기 — 다음 연결부터는 H.264 로 바로 시작한다.
+    private var hevcUnsupportedSerials = Set<String>()
     private lazy var bonjourPairing = BonjourBrowser(type: "_adb-tls-pairing._tcp")
     private lazy var bonjourConnect = BonjourBrowser(type: "_adb-tls-connect._tcp")
     private lazy var inputMonitor = InputSourceMonitor()
@@ -163,6 +167,7 @@ final class AppModel: ObservableObject {
         static let didPair = SettingsMigration.prefix + "hasPairedBefore"
         static let brand = SettingsMigration.prefix + "deviceBrand"
         static let brandChosen = SettingsMigration.prefix + "deviceBrandChosen"
+        static let hevcUnsupportedSerials = SettingsMigration.prefix + "hevcUnsupportedSerials"
     }
 
     init(preview: Bool = false) {
@@ -511,7 +516,21 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func launchScrcpy(scrcpy: String, adbPath: String?, serial: String, options: ScrcpyOptions) {
+    private func launchScrcpy(
+        scrcpy: String,
+        adbPath: String?,
+        serial: String,
+        options: ScrcpyOptions,
+        forceCodec: VideoCodec? = nil
+    ) {
+        // 이 기기가 예전에 H.265 인코더를 만들지 못했으면 처음부터 H.264 로 간다.
+        var options = options
+        if let forceCodec {
+            options.videoCodec = forceCodec
+        } else if options.crispSmallWindow, hevcUnsupportedSerials.contains(serial) {
+            options.videoCodec = .h264
+        }
+        let launchedCodec: VideoCodec? = options.crispSmallWindow ? options.videoCodec : nil
         let arguments = options.arguments(serial: serial)
         commandPreview = ShellQuote.join(executable: scrcpyDisplayName, arguments: arguments)
 
@@ -550,10 +569,11 @@ final class AppModel: ObservableObject {
             FileManager.default.createFile(atPath: AppPaths.scrcpyLog.path, contents: nil)
         }
         if let handle = try? FileHandle(forWritingTo: AppPaths.scrcpyLog) {
-            handle.seekToEndOfFile()
+            launchLogOffset = handle.seekToEndOfFile()
             process.standardOutput = handle
             process.standardError = handle
         } else {
+            launchLogOffset = 0
             process.standardOutput = FileHandle.nullDevice
             process.standardError = FileHandle.nullDevice
         }
@@ -570,6 +590,29 @@ final class AppModel: ObservableObject {
                     self.mirrorState = .ready
                     self.appendLog(L10n.t("scrcpy window closed", "scrcpy 창을 닫았습니다"))
                 } else {
+                    // H.265 인코더·디코더를 못 만든 경우만 H.264 로 한 번 더 시도한다.
+                    if let launchedCodec, launchedCodec == .h265 {
+                        let runLog = self.readScrcpyLog(from: self.launchLogOffset)
+                        if VideoCodecFallback.shouldFallBack(toH264: runLog) {
+                            self.hevcUnsupportedSerials.insert(serial)
+                            self.persistHEVCFallback()
+                            let notice = VideoCodecFallback.notice(codec: .h265)
+                            self.appendLog(notice)
+                            self.showToast(notice)
+                            self.mirrorState = .connecting(self.currentDevice?.displayName ?? serial)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                                guard let self else { return }
+                                self.launchScrcpy(
+                                    scrcpy: scrcpy,
+                                    adbPath: adbPath,
+                                    serial: serial,
+                                    options: options,
+                                    forceCodec: .h264
+                                )
+                            }
+                            return
+                        }
+                    }
                     let tail = self.tailOfScrcpyLog()
                     self.mirrorState = .failed(tail.isEmpty
                         ? L10n.t(
@@ -627,6 +670,23 @@ final class AppModel: ObservableObject {
         let lines = text.split(separator: "\n").map(String.init)
             .filter { !$0.isEmpty && !ScrcpyLog.isBenign($0) }
         return lines.suffix(2).joined(separator: " · ")
+    }
+
+    /// 이번 실행에서 새로 붙은 로그만 읽는다 (지난 실행의 실패 문구와 섞이지 않게).
+    private func readScrcpyLog(from offset: UInt64) -> String {
+        guard let handle = try? FileHandle(forReadingFrom: AppPaths.scrcpyLog) else { return "" }
+        defer { try? handle.close() }
+        do {
+            try handle.seek(toOffset: offset)
+            let data = handle.readDataToEndOfFile()
+            return String(data: data, encoding: .utf8) ?? ""
+        } catch {
+            return ""
+        }
+    }
+
+    private func persistHEVCFallback() {
+        defaults.set(Array(hevcUnsupportedSerials).sorted(), forKey: Keys.hevcUnsupportedSerials)
     }
 
     // MARK: - scrcpy 경고 · 오류 실시간 표시
@@ -1126,6 +1186,7 @@ final class AppModel: ObservableObject {
         autoASCIIInput = defaults.object(forKey: Keys.autoASCIIInput) as? Bool ?? true
         selectedDeviceID = defaults.string(forKey: Keys.lastDevice)
         deviceBrand = DeviceBrand(rawValue: defaults.string(forKey: Keys.brand) ?? "") ?? .other
+        hevcUnsupportedSerials = Set(defaults.stringArray(forKey: Keys.hevcUnsupportedSerials) ?? [])
     }
 
     /// 화면에 보여 줄 scrcpy 이름. 앱에 들어 있는 도구면 긴 경로 대신 `scrcpy` 로 적는다.
