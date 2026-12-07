@@ -19,18 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
---------------------------------------------------------------------------------
-
-Scope
-
-This license covers the Swift source code of MirrorQR itself (everything under
-`Sources/`, `Tests/`, `build/`, and the documentation in this repository).
-MirrorQR is made by 마이클정 (Melach / 연화사진관) and 연화.
-
-The app also bundles third-party tools — scrcpy, adb (Android SDK
-Platform-Tools), and the libraries statically linked into them — which are NOT
-covered by this license. Their notices, licenses and source information are in
-`Resources/LICENSES.txt`, `Resources/SOURCES.txt`, `Resources/NOTICE-adb.txt`
-and `Resources/LICENSE-*.txt`, and are shipped inside the app
-(`MirrorQR.app/Contents/Resources/tools`) as well as in the DMG.
