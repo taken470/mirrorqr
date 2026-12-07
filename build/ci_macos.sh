@@ -20,6 +20,21 @@ SCRCPY_AARCH64_SHA="33611e51977a8289e2e124b220f727895181ef2eb9060e0987a4dc2db9cf
 SCRCPY_X86_64_SHA="31a5467a9e907f162b093267cbbab1276b15c6e709c2ea8159566a8d165beb50"
 SCRCPY_BASE="https://github.com/Genymobile/scrcpy/releases/download/v${SCRCPY_VERSION}"
 
+# 배포본에 함께 넣는 고지·소스 문서 (앱 번들 tools/ 와 DMG 루트에 같은 파일)
+#   LICENSES.txt 가 나머지를 가리키므로 하나라도 빠지면 참조가 깨진다.
+NOTICE_DOCS=(
+  LICENSES.txt
+  LICENSE-scrcpy.txt
+  NOTICE-adb.txt
+  LICENSE-LGPL-2.1.txt
+  LICENSE-dav1d.txt
+  LICENSE-SDL3.txt
+  LICENSE-zlib.txt
+  SOURCES.txt
+)
+# platform-tools 37.0.1 zip 안의 NOTICE.txt 원문 체크섬 (Resources/NOTICE-adb.txt 와 같아야 함)
+ADB_NOTICE_SHA="356cc66516060e4da6bdc53e6f0bbb8e8101673f326b73c68d535eddd04dd7b1"
+
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
 TOOLS="$APP/Contents/Resources/tools"
@@ -155,6 +170,20 @@ cp -f Resources/LICENSES.txt "$TOOLS/LICENSES.txt"
 chmod +x "$TOOLS/adb"
 chmod 644 "$TOOLS/scrcpy-server" "$TOOLS/LICENSE-scrcpy.txt" "$TOOLS/LICENSES.txt"
 
+# 고지·소스 문서 — LICENSES.txt · Apache 전문 · adb NOTICE · LGPL 전문 · BSD · zlib · SOURCES
+#   저장소에 원문이 없으면 빌드를 멈춘다 (조용히 빠진 채 배포되지 않도록).
+for doc in "${NOTICE_DOCS[@]}"; do
+  src="Resources/$doc"
+  if [ ! -f "$src" ]; then
+    if [ -f "$TOOLS/$doc" ]; then continue; fi   # LICENSE-scrcpy.txt 처럼 위에서 복사한 문서
+    echo "고지 문서가 없습니다: $src"; exit 1
+  fi
+  cp -f "$src" "$TOOLS/$doc"
+done
+for doc in "${NOTICE_DOCS[@]}"; do chmod 644 "$TOOLS/$doc"; done
+
+echo "$ADB_NOTICE_SHA  $TOOLS/NOTICE-adb.txt" | shasum -a 256 -c -
+
 # scrcpy — 두 아키텍처를 하나로 합쳐 본다. 안 되면 아키텍처별 파일로 둔다.
 if lipo -create "$A_DIR/scrcpy" "$X_DIR/scrcpy" -output "$TOOLS/scrcpy" 2>"$DIST/lipo.txt" \
    && lipo -archs "$TOOLS/scrcpy" | grep -q arm64 \
@@ -279,11 +308,34 @@ ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 
 STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/"
-cp -f Resources/LICENSES.txt "$STAGE/LICENSES.txt"
+for doc in "${NOTICE_DOCS[@]}"; do
+  [ -f "$TOOLS/$doc" ] || { echo "앱 번들에 고지 문서가 없습니다: $doc"; exit 1; }
+  cp -f "$TOOLS/$doc" "$STAGE/$doc"
+done
 ln -s /Applications "$STAGE/Applications"
 DMG="$DIST/$APP_NAME-v$VERSION.dmg"
 hdiutil create -volname "$APP_NAME $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 hdiutil verify "$DMG" | tail -2
+
+echo "::group::배포본 고지 문서 포함 확인 (앱 번들 · DMG 스테이지)"
+{
+  echo "문서 | 앱 번들 tools/ | DMG 루트 | SHA256(앱 번들)"
+  echo "---|---|---|---"
+  for doc in "${NOTICE_DOCS[@]}"; do
+    in_bundle="없음"; in_dmg="없음"
+    if [ -f "$TOOLS/$doc" ]; then in_bundle="있음"; fi
+    if [ -f "$STAGE/$doc" ]; then in_dmg="있음"; fi
+    echo "$doc | $in_bundle | $in_dmg | $(shasum -a 256 "$TOOLS/$doc" | cut -d' ' -f1)"
+  done
+} | tee "$DIST/licenses-check.txt"
+for doc in "${NOTICE_DOCS[@]}"; do
+  [ -f "$TOOLS/$doc" ] || { echo "고지 문서 누락(앱 번들): $doc"; exit 1; }
+  [ -f "$STAGE/$doc" ] || { echo "고지 문서 누락(DMG): $doc"; exit 1; }
+  grep -qx "$doc | 있음 | 있음 | .*" "$DIST/licenses-check.txt" \
+    || { echo "고지 문서 확인 실패: $doc"; cat "$DIST/licenses-check.txt"; exit 1; }
+done
+echo "고지 문서 ${#NOTICE_DOCS[@]}종을 앱 번들 tools/ 와 DMG 루트에 모두 넣었습니다"
+echo "::endgroup::"
 rm -rf "$STAGE"
 
 ( cd "$DIST" && shasum -a 256 "$(basename "$ZIP")" "$(basename "$DMG")" | tee sha256.txt )

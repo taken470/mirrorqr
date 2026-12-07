@@ -38,6 +38,43 @@ final class BundledToolsTests: XCTestCase {
         XCTAssertEqual(BundledTools.licensesPath(in: directory), "\(directory)/LICENSES.txt")
     }
 
+    func testNoticeDocumentsCoverEveryReferencedFile() {
+        let directory = "/Applications/DroidQR.app/Contents/Resources/tools"
+        // LICENSES.txt 가 가리키는 문서는 모두 목록에 있어야 한다.
+        for expected in [
+            "LICENSES.txt",
+            "LICENSE-scrcpy.txt",
+            "NOTICE-adb.txt",
+            "LICENSE-LGPL-2.1.txt",
+            "LICENSE-dav1d.txt",
+            "LICENSE-SDL3.txt",
+            "LICENSE-zlib.txt",
+            "SOURCES.txt"
+        ] {
+            XCTAssertTrue(
+                BundledTools.noticeDocumentNames.contains(expected),
+                "빠진 고지 문서: \(expected)"
+            )
+        }
+        XCTAssertEqual(
+            Set(BundledTools.noticeDocumentNames).count,
+            BundledTools.noticeDocumentNames.count,
+            "중복된 이름이 있습니다"
+        )
+
+        // 실제로 있는 문서만, 목록 순서대로 돌려준다.
+        let present: Set<String> = [
+            "\(directory)/LICENSES.txt",
+            "\(directory)/SOURCES.txt",
+            "\(directory)/adb"
+        ]
+        XCTAssertEqual(
+            BundledTools.noticeDocuments(in: directory) { present.contains($0) },
+            ["\(directory)/LICENSES.txt", "\(directory)/SOURCES.txt"]
+        )
+        XCTAssertTrue(BundledTools.noticeDocuments(in: directory) { _ in false }.isEmpty)
+    }
+
     func testUsableRequiresBothTools() {
         let directory = "/tools"
         let present: Set<String> = ["/tools/adb", "/tools/scrcpy"]

@@ -115,7 +115,9 @@ GitHub Actions(`.github/workflows/build-macos.yml`, macos-latest)에서도 같�
 Sources/DroidQRCore/     로직 (QR 페이로드, adb/mDNS 파싱, 도구 경로, 번들 도구, 포트 복구, scrcpy 인자, 안내문)
 Sources/DroidQR/         앱 (SwiftUI 화면, AppModel, Bonjour, adb 실행)
 Tests/DroidQRCoreTests/  단위 테스트
-Resources/LICENSES.txt   오픈소스 고지 (adb · scrcpy · SDL2 · FFmpeg)
+Resources/LICENSES.txt   오픈소스 고지 전체 목차 (adb · scrcpy · FFmpeg · libusb · dav1d · SDL 3 · zlib)
+Resources/SOURCES.txt    제3자 버전·공식 소스 URL·SHA256·빌드 설정·3년 소스 제공 안내
+                         (같은 폴더의 NOTICE-adb.txt · LICENSE-*.txt 도 배포본에 함께 들어갑니다)
 build/ci_macos.sh        macOS 빌드·도구 내장·점검·패키징
 build/make_icon.py       앱 아이콘 (1024px) 생성
 ```

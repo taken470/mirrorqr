@@ -2,54 +2,55 @@ DroidQR — 오픈소스 고지 (Third-party notices)
 ============================================
 
 이 앱에는 안드로이드 폰을 연결하기 위한 아래 오픈소스 프로그램이 함께 들어 있습니다.
-앱 안의 「처음 설정 › 라이선스」에서 이 문서를 다시 열 수 있습니다.
+앱 안의 「처음 설정 › 라이선스」에서 이 문서와 같은 폴더의 고지 문서들을 열 수 있습니다.
+이 파일들은 앱 번들(DroidQR.app/Contents/Resources/tools)과 DMG 루트에 함께 들어 있습니다.
 
-1) scrcpy 5.0.1
-   - 저작자: Romain Vimont / Genymobile (https://github.com/Genymobile/scrcpy)
-   - 라이선스: Apache License 2.0
-   - 이 앱에는 scrcpy 공식 macOS 정적 빌드(macOS aarch64 / x86_64)를 넣었습니다.
-     전체 라이선스 본문은 같은 폴더의 LICENSE-scrcpy.txt 에 있습니다.
-   - scrcpy 의 정적 빌드는 아래 라이브러리를 함께 링크합니다. 각 라이브러리의
-     저작권과 조건은 scrcpy 저장소의 LICENSE·빌드 스크립트와 각 프로젝트를 따릅니다.
-       · SDL2 (zlib 라이선스, https://www.libsdl.org)
-       · FFmpeg (LGPL 2.1 이상, https://ffmpeg.org — 소스는 ffmpeg.org/download.html)
-         scrcpy 공식 빌드에 사용된 FFmpeg 설정과 소스는 scrcpy 저장소의
-         .github/workflows/build_macos.sh 에서 확인할 수 있습니다.
 
-2) adb — Android Debug Bridge
-   - 저작자: Google LLC / Android Open Source Project
-   - 라이선스: Apache License 2.0 (https://android.googlesource.com/platform/packages/modules/adb)
-   - 이 앱에는 scrcpy 공식 macOS 정적 빌드에 포함된 adb(인텔·애플 실리콘 겸용)를
-     그대로 넣었습니다. adb 는 기기 연결에만 쓰이고, 폰의 화면·연락처·파일을
-     저장하거나 외부로 보내지 않습니다.
+1) scrcpy 5.0.1 (+ scrcpy-server 5.0.1)
+   - 저작자: Copyright (C) 2018 Genymobile, Copyright (C) 2018-2026 Romain Vimont
+   - 원본: https://github.com/Genymobile/scrcpy
+   - 라이선스: Apache License 2.0 — 전문은 같은 폴더의 LICENSE-scrcpy.txt
+   - 이 앱에는 scrcpy 5.0.1 공식 macOS 릴리스(5.0.1)의 정적 빌드를 넣었습니다.
+     한 일은 두 아키텍처(aarch64·x86_64) 실행 파일을 lipo 로 하나로 합치고
+     ad-hoc 서명을 넣은 것뿐이며, scrcpy 코드는 수정하지 않았습니다.
+     (Apache 2.0 제4조(b) — 변경 사실 표시)
+   - scrcpy-server 5.0.1 도 수정 없이 함께 들어 있습니다.
+   - scrcpy 에 정적으로 링크된 라이브러리 — 모두 수정하지 않은 원본입니다.
+       · FFmpeg 9.0.2      — GNU LGPL 2.1 이상 (--enable-gpl 없이 빌드, GPL 아님)
+                             소스·빌드 설정: SOURCES.txt 2항 / 전문: LICENSE-LGPL-2.1.txt
+       · libusb 1.0.30     — GNU LGPL 2.1 이상
+                             소스: SOURCES.txt 3항 / 전문: LICENSE-LGPL-2.1.txt
+       · dav1d 1.5.4       — BSD 2-Clause — 전문: LICENSE-dav1d.txt
+       · SDL 3.4.18        — zlib 라이선스 — 전문: LICENSE-SDL3.txt
+       · zlib              — zlib 라이선스 — 전문: LICENSE-zlib.txt
+   - LGPL 2.1 전문(FFmpeg·libusb 공통): LICENSE-LGPL-2.1.txt
+   - LGPL 라이브러리의 소스와 빌드 설정, 3년 소스 제공 안내: SOURCES.txt
 
-3) SDL2 — zlib 라이선스 본문
-   Copyright (c) 1997-2026 Sam Lantinga <slouken@libsdl.org>
 
-   This software is provided 'as-is', without any express or implied
-   warranty.  In no event will the authors be held liable for any damages
-   arising from the use of this software.
+2) adb — Android Debug Bridge (Android SDK Platform-Tools 37.0.1)
+   - 저작자: Copyright (C) 2012 The Android Open Source Project / Google LLC
+   - 라이선스: Apache License 2.0 — 전문은 같은 폴더의 LICENSE-scrcpy.txt
+   - 이 앱에는 scrcpy 5.0.1 공식 macOS 릴리스에 포함된 adb(인텔·애플 실리콘 겸용)를
+     수정 없이 그대로 넣었습니다. adb 는 기기 연결에만 쓰이고, 폰의 화면·연락처·
+     파일을 저장하거나 외부로 보내지 않습니다.
+   - adb 에 포함된 제3자 구성요소 고지(Apache 2.0 제4조(d) NOTICE):
+     같은 폴더의 NOTICE-adb.txt — platform-tools 37.0.1 공식 zip 안의 NOTICE.txt 원문
+   - adb 에는 libusb(LGPL 2.1 이상)가 정적으로 함께 빌드되어 있습니다
+     (platform-tools 빌드에 포함된 버전). platform-tools 의 NOTICE.txt 에는 libusb
+     항목이 없어 이 문서와 LICENSE-LGPL-2.1.txt 로 따로 안내합니다.
+     소스·3년 제공 안내: SOURCES.txt 7항
 
-   Permission is granted to anyone to use this software for any purpose,
-   including commercial applications, and to alter it and redistribute it
-   freely, subject to the following restrictions:
 
-   1. The origin of this software must not be misrepresented; you must not
-      claim that you wrote the original software. If you use this software
-      in a product, an acknowledgment in the product documentation would be
-      appreciated but is not required.
-   2. Altered source versions must be plainly marked as such, and must not be
-      misrepresented as being the original software.
-   3. This notice may not be removed or altered from any source distribution.
+3) 이 폴더의 고지·소스 문서
+   - LICENSES.txt           이 문서 (전체 목차)
+   - LICENSE-scrcpy.txt     Apache License 2.0 전문 (scrcpy · adb 공통)
+   - NOTICE-adb.txt         platform-tools 37.0.1 NOTICE.txt 원문
+   - LICENSE-LGPL-2.1.txt   GNU LGPL 2.1 전문 (FFmpeg · libusb)
+   - LICENSE-dav1d.txt      dav1d 1.5.4 COPYING (BSD 2-Clause)
+   - LICENSE-SDL3.txt       SDL 3.4.18 LICENSE.txt (zlib)
+   - LICENSE-zlib.txt       zlib 라이선스 고지
+   - SOURCES.txt            버전·공식 소스 URL·SHA256·빌드 설정·3년 소스 제공 안내
 
-4) Apache License 2.0
-   전체 본문은 같은 폴더의 LICENSE-scrcpy.txt 를 참고하세요.
-   (Apache License, Version 2.0, January 2004 — http://www.apache.org/licenses/)
-
-5) FFmpeg — LGPL 2.1 이상
-   이 앱은 FFmpeg 를 수정하지 않고 scrcpy 공식 정적 빌드에 포함된 그대로 배포합니다.
-   FFmpeg 소스: https://ffmpeg.org/download.html
-   LGPL 2.1 전체 본문: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
 
 DroidQR 자체
 -------------

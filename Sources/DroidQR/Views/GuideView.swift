@@ -95,29 +95,43 @@ struct GuideView: View {
 
     private var toolsCard: some View {
         Card(padding: 16) {
-            HStack(spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(model.tools.isReady ? Theme.accentSoft : Theme.warning.opacity(0.12))
-                        .frame(width: 29, height: 29)
-                    Image(systemName: model.tools.isReady ? "shippingbox" : "exclamationmark.triangle")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(model.tools.isReady ? Theme.accent : Theme.warning)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 11) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(model.tools.isReady ? Theme.accentSoft : Theme.warning.opacity(0.12))
+                            .frame(width: 29, height: 29)
+                        Image(systemName: model.tools.isReady ? "shippingbox" : "exclamationmark.triangle")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(model.tools.isReady ? Theme.accent : Theme.warning)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.tools.isReady ? "미러링 도구 내장" : "미러링 도구를 찾지 못함")
+                            .font(Theme.heading(12.5))
+                            .foregroundColor(Theme.ink)
+                        Text(toolsDetail)
+                            .font(Theme.caption(10.5))
+                            .foregroundColor(Theme.subink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Button("도구 다시 찾기") { model.refreshTools(userInitiated: true) }
+                        .buttonStyle(QuietButtonStyle(compact: true))
+                    Button("라이선스") { model.openLicenses() }
+                        .buttonStyle(QuietButtonStyle(compact: true))
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.tools.isReady ? "미러링 도구 내장" : "미러링 도구를 찾지 못함")
-                        .font(Theme.heading(12.5))
-                        .foregroundColor(Theme.ink)
-                    Text(toolsDetail)
+                Rectangle()
+                    .fill(Theme.stroke)
+                    .frame(height: 1)
+                HStack(spacing: 6) {
+                    Image(systemName: "doc.text")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(Theme.faint)
+                    Text("이 앱은 FFmpeg(LGPLv2.1)를 사용합니다.")
                         .font(Theme.caption(10.5))
                         .foregroundColor(Theme.subink)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 8)
-                Button("도구 다시 찾기") { model.refreshTools(userInitiated: true) }
-                    .buttonStyle(QuietButtonStyle(compact: true))
-                Button("라이선스") { model.openLicenses() }
-                    .buttonStyle(QuietButtonStyle(compact: true))
             }
         }
     }

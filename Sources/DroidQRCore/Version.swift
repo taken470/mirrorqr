@@ -3,7 +3,7 @@ import Foundation
 /// 앱·번들 정보의 단일 출처. build/ci_macos.sh 가 이 파일에서 값을 읽는다.
 public enum DroidQRVersion {
     public static let version = "1.1.0"
-    public static let build = "2"
+    public static let build = "3"
     public static let bundleIdentifier = "kr.yeonhwa.droidqr"
     public static let appName = "DroidQR"
     public static let displayName = "DroidQR"

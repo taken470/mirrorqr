@@ -17,6 +17,19 @@ public enum BundledTools {
     public static let serverName = "scrcpy-server"
     public static let licensesName = "LICENSES.txt"
 
+    /// 배포본의 `tools/`(그리고 DMG 루트)에 함께 넣는 고지·소스 문서.
+    /// LICENSES.txt 가 이 문서들을 가리키므로, 하나라도 빠지면 참조가 깨진다.
+    public static let noticeDocumentNames = [
+        "LICENSES.txt",
+        "LICENSE-scrcpy.txt",
+        "NOTICE-adb.txt",
+        "LICENSE-LGPL-2.1.txt",
+        "LICENSE-dav1d.txt",
+        "LICENSE-SDL3.txt",
+        "LICENSE-zlib.txt",
+        "SOURCES.txt"
+    ]
+
     /// 실행 파일 경로에서 `.app/Contents/Resources/tools` 를 계산한다.
     /// `/Applications/DroidQR.app/Contents/MacOS/DroidQR` → `/Applications/DroidQR.app/Contents/Resources/tools`
     public static func directory(forExecutableAt executablePath: String) -> String? {
@@ -66,6 +79,13 @@ public enum BundledTools {
 
     public static func licensesPath(in directory: String) -> String {
         "\(directory)/\(licensesName)"
+    }
+
+    /// `directory` 안에 실제로 있는 고지·소스 문서의 경로만, 위 목록 순서대로 돌려준다.
+    public static func noticeDocuments(in directory: String, exists: (String) -> Bool) -> [String] {
+        noticeDocumentNames
+            .map { "\(directory)/\($0)" }
+            .filter(exists)
     }
 
     /// 도구를 넣어 둔 폴더인지 (adb·scrcpy 가 실제로 있는지) 확인한다.

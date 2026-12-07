@@ -635,18 +635,38 @@ final class AppModel: ObservableObject {
     // MARK: - 라이선스 · 공용
 
     /// 앱에 들어 있는 adb · scrcpy 의 오픈소스 고지 문서를 연다.
+    ///
+    /// LICENSES.txt 하나만 열면 그 안에서 가리키는 Apache · LGPL 전문과 산출물까지
+    /// 이어서 볼 수 없으므로, 고지 문서가 함께 들어 있는 폴더를 Finder 로 연다.
+    /// 폴더를 열 수 없을 때만 LICENSES.txt 를 직접 연다.
     func openLicenses() {
-        var candidates: [String] = []
-        if let bundled = tools.bundledDirectory {
-            candidates.append(BundledTools.licensesPath(in: bundled))
-        }
-        if let resources = Bundle.main.resourceURL {
-            candidates.append(resources.appendingPathComponent("LICENSES.txt").path)
-        }
-        candidates.append(AppPaths.supportDirectory.appendingPathComponent("LICENSES.txt").path)
+        let manager = FileManager.default
+        let exists: (String) -> Bool = { manager.fileExists(atPath: $0) }
 
-        for path in candidates where FileManager.default.fileExists(atPath: path) {
-            NSWorkspace.shared.open(URL(fileURLWithPath: path))
+        var documentsDirectory: String?
+        var documents: [String] = []
+
+        if let bundled = tools.bundledDirectory {
+            let found = BundledTools.noticeDocuments(in: bundled, exists: exists)
+            if found.count > 1 { documentsDirectory = bundled }
+            documents.append(contentsOf: found)
+        }
+        if let resources = Bundle.main.resourceURL?.path {
+            let found = BundledTools.noticeDocuments(in: resources, exists: exists)
+            if documentsDirectory == nil, found.count > 1 { documentsDirectory = resources }
+            documents.append(contentsOf: found)
+        }
+        documents.append(
+            contentsOf: BundledTools.noticeDocuments(in: AppPaths.supportDirectory.path, exists: exists)
+        )
+
+        if let directory = documentsDirectory {
+            NSWorkspace.shared.open(URL(fileURLWithPath: directory, isDirectory: true))
+            showToast("고지 문서 폴더를 열었습니다")
+            return
+        }
+        if let first = documents.first {
+            NSWorkspace.shared.open(URL(fileURLWithPath: first))
             return
         }
         showToast("라이선스 문서를 찾지 못했습니다")
