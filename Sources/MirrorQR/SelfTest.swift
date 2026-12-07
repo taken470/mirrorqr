@@ -299,10 +299,10 @@ enum SelfTest {
         {
           "version": "1.2.2",
           "build": "6",
-          "url": "https://github.com/taken470/droidqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
+          "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
           "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
           "notes": "앱 안에서 바로 업데이트",
-          "release_url": "https://github.com/taken470/droidqr/releases/tag/v1.2.2"
+          "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.2"
         }
         """
         let feed = try? UpdateFeed(data: Data(controlJSON.utf8))
@@ -316,7 +316,7 @@ enum SelfTest {
         check(feed?.isNewer(than: RunningVersion(version: "1.2.2", build: "6")) == false, "같은 버전은 새 버전 아님")
         check(feed?.isNewer(than: RunningVersion(version: "1.2.2", build: "5")) == true, "빌드 번호가 크면 새 버전")
         check(UpdateVersion.isNewer("1.10.0", than: "1.9.9"), "버전 비교 — 자릿수")
-        check(UpdateChannel.controlURL.hasSuffix("taken470/droidqr/main/control.json"), "업데이트 피드 주소")
+        check(UpdateChannel.controlURL.hasSuffix("taken470/mirrorqr/main/control.json"), "업데이트 피드 주소")
 
         let digestFile = FileManager.default.temporaryDirectory
             .appendingPathComponent("mirrorqr-selftest-\(UUID().uuidString).zip")

@@ -2,12 +2,12 @@ import Foundation
 
 /// 업데이트 피드(`control.json`)를 두는 공개 주소.
 ///
-/// 저장소 이름이 `droidqr` → `mirrorqr` 로 바뀌어도 GitHub 이 옛 주소를 새 주소로 넘겨 주므로
-/// 두 주소를 차례로 시도한다 (앞 주소가 404·연결 실패면 다음 주소).
+/// 예전 이름(`droidqr`)으로 만들어진 앱도 계속 업데이트를 받도록 두 주소를 차례로 시도한다
+/// (앞 주소가 404·연결 실패면 다음 주소).
 public enum UpdateChannel {
     public static let controlURLs: [String] = [
-        "https://raw.githubusercontent.com/taken470/droidqr/main/control.json",
-        "https://raw.githubusercontent.com/taken470/mirrorqr/main/control.json"
+        "https://raw.githubusercontent.com/taken470/mirrorqr/main/control.json",
+        "https://raw.githubusercontent.com/taken470/droidqr/main/control.json"
     ]
 
     /// 지금 쓰는 대표 주소 (안내·점검용).
@@ -35,10 +35,10 @@ public struct RunningVersion: Equatable {
 /// {
 ///   "version": "1.2.2",
 ///   "build": "6",
-///   "url": "https://github.com/taken470/droidqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
+///   "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
 ///   "sha256": "…64자리…",
 ///   "notes": "…",
-///   "release_url": "https://github.com/taken470/droidqr/releases/tag/v1.2.2"
+///   "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.2"
 /// }
 /// ```
 public struct UpdateFeed: Codable, Equatable {

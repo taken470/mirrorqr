@@ -83,7 +83,7 @@ final class ConfigTests: XCTestCase {
     func testToolSearchCandidates() {
         let candidates = ToolSearch.candidatePaths(
             for: "adb",
-            home: "/Users/yeonhwa",
+            home: "/Users/me",
             pathDirectories: ["/usr/bin", "/opt/homebrew/bin", "/usr/bin"]
         )
         XCTAssertEqual(candidates.first, "/usr/bin/adb")
@@ -91,9 +91,9 @@ final class ConfigTests: XCTestCase {
         XCTAssertTrue(candidates.contains("/opt/homebrew/bin/adb"))
         XCTAssertTrue(candidates.contains("/usr/local/bin/adb"))
         XCTAssertTrue(candidates.contains("/opt/local/bin/adb"))
-        XCTAssertTrue(candidates.contains("/Users/yeonhwa/Library/Android/sdk/platform-tools/adb"))
+        XCTAssertTrue(candidates.contains("/Users/me/Library/Android/sdk/platform-tools/adb"))
 
-        let scrcpy = ToolSearch.candidatePaths(for: "scrcpy", home: "/Users/yeonhwa", pathDirectories: [])
+        let scrcpy = ToolSearch.candidatePaths(for: "scrcpy", home: "/Users/me", pathDirectories: [])
         XCTAssertEqual(scrcpy.first, "/opt/homebrew/bin/scrcpy")
         XCTAssertFalse(scrcpy.contains { $0.contains("platform-tools") })
     }
@@ -102,7 +102,7 @@ final class ConfigTests: XCTestCase {
         let directory = "/Applications/MirrorQR.app/Contents/Resources/tools"
         let candidates = ToolSearch.candidatePaths(
             for: "scrcpy",
-            home: "/Users/yeonhwa",
+            home: "/Users/me",
             pathDirectories: ["/usr/bin"],
             bundledDirectory: directory
         )

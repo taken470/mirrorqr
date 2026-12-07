@@ -111,11 +111,11 @@ final class UpdateFeedTests: XCTestCase {
         XCTAssertEqual(UpdateChannel.controlURLs.count, 2)
         XCTAssertEqual(
             UpdateChannel.controlURLs.first,
-            "https://raw.githubusercontent.com/taken470/droidqr/main/control.json"
+            "https://raw.githubusercontent.com/taken470/mirrorqr/main/control.json"
         )
         XCTAssertEqual(
             UpdateChannel.controlURLs.last,
-            "https://raw.githubusercontent.com/taken470/mirrorqr/main/control.json"
+            "https://raw.githubusercontent.com/taken470/droidqr/main/control.json"
         )
         for address in UpdateChannel.controlURLs {
             XCTAssertTrue(address.hasPrefix("https://"))

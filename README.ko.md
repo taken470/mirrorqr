@@ -141,7 +141,7 @@ MirrorQR 는 화면·연락처·파일을 저장하거나 업로드하지 않습
 ## 소스에서 빌드
 
 ```bash
-git clone https://github.com/taken470/droidqr.git && cd droidqr
+git clone https://github.com/taken470/mirrorqr.git && cd mirrorqr
 swift test                 # 단위 테스트 30여 개 (핵심 로직·진단·다국어)
 bash build/ci_macos.sh     # dist/MirrorQR.app, .zip, .dmg, dist/shots/{en,ko}/*.png
 ```

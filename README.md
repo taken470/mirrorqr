@@ -148,7 +148,7 @@ requires no permission.
 ## Build from source
 
 ```bash
-git clone https://github.com/taken470/droidqr.git && cd droidqr
+git clone https://github.com/taken470/mirrorqr.git && cd mirrorqr
 swift test                 # 30+ unit tests (core logic, diagnostics, localization)
 bash build/ci_macos.sh     # dist/MirrorQR.app, .zip, .dmg and dist/shots/{en,ko}/*.png
 ```

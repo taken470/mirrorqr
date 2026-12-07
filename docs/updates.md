@@ -4,12 +4,13 @@ MirrorQR 은 앱 안에서 스스로 업데이트한다. 앱이 읽는 것은 �
 한 파일이다.
 
 ```
-https://raw.githubusercontent.com/taken470/droidqr/main/control.json
-https://raw.githubusercontent.com/taken470/mirrorqr/main/control.json   ← 이름을 바꾼 뒤
+https://raw.githubusercontent.com/taken470/mirrorqr/main/control.json
+https://raw.githubusercontent.com/taken470/droidqr/main/control.json   ← 예전 이름 (자동 전환)
 ```
 
-저장소 이름이 `droidqr` → `mirrorqr` 로 바뀌어도 GitHub 이 옛 주소를 새 주소로 넘겨 주므로,
-앱은 두 주소를 차례로 시도한다 (`Sources/MirrorQRCore/UpdateFeed.swift` 의 `UpdateChannel`).
+저장소 이름이 `droidqr` → `mirrorqr` 로 바뀌었고, GitHub 이 옛 주소를 새 주소로 넘겨 준다.
+예전 이름으로 만든 앱도 계속 업데이트를 받도록 앱은 두 주소를 차례로 시도한다
+(`Sources/MirrorQRCore/UpdateFeed.swift` 의 `UpdateChannel`).
 
 ## 형식
 
@@ -17,10 +18,10 @@ https://raw.githubusercontent.com/taken470/mirrorqr/main/control.json   ← 이�
 {
   "version": "1.2.2",
   "build": "6",
-  "url": "https://github.com/taken470/droidqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
+  "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
   "sha256": "…64자리 16진수…",
   "notes": "v1.2.2 — 앱 안에서 바로 업데이트\n· …",
-  "release_url": "https://github.com/taken470/droidqr/releases/tag/v1.2.2"
+  "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.2"
 }
 ```
 
