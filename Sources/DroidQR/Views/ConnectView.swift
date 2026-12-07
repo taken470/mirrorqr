@@ -135,7 +135,6 @@ struct ConnectView: View {
                                 symbol: device.isWireless ? "wifi" : "link",
                                 tint: Theme.accent
                             )
-                            MiniChip(text: device.id)
                             if device.isUnauthorized {
                                 MiniChip(text: "승인 필요", symbol: "exclamationmark.triangle.fill", tint: Theme.warning)
                             }

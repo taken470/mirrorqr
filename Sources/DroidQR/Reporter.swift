@@ -5,30 +5,40 @@ import DroidQRCore
 /// 화면을 창 없이 이미지로 그려 눈으로 확인할 수 있게 한다.
 ///
 /// 원격 macOS 러너에는 화면이 없어서 한 가지 방법만 믿을 수 없다.
-/// ImageRenderer · NSHostingView(cacheDisplay) · 레이어 렌더를 모두 시도해
-/// 실제로 픽셀이 가장 많이 그려진 결과를 쓴다.
+/// SwiftUI 가 직접 그리는 ImageRenderer 를 우선 쓰고, 그것이 비어 있으면
+/// NSHostingView + cacheDisplay 로 그린다. 두 결과를 모두 남겨 눈으로 대조한다.
 enum Snapshot {
-    struct StrategyResult {
+    struct Result {
         let name: String
         let image: NSImage
         let colors: Int
     }
 
+    /// 여러 방법으로 그려 보고, 실제로 픽셀이 그려진 것들을 돌려준다.
     @MainActor
-    static func image<V: View>(of view: V, size: CGSize) -> NSImage? {
+    static func candidates<V: View>(of view: V, size: CGSize) -> [Result] {
         let framed = AnyView(view.frame(width: size.width, height: size.height))
-        var results: [StrategyResult] = []
+        var results: [Result] = []
 
         if let rendered = viaImageRenderer(framed, size: size) {
-            results.append(StrategyResult(name: "ImageRenderer", image: rendered, colors: distinctColorCount(rendered)))
+            results.append(Result(name: "imag", image: rendered, colors: distinctColorCount(rendered)))
         }
         if let hosted = viaHostingView(framed, size: size) {
-            for item in hosted {
-                results.append(StrategyResult(name: item.0, image: item.1, colors: distinctColorCount(item.1)))
-            }
+            results.append(Result(name: "hosting", image: hosted, colors: distinctColorCount(hosted)))
         }
         for result in results {
             print("INFO 렌더 \(result.name) · 고유색 \(result.colors)")
+        }
+        return results
+    }
+
+    /// 화면에 쓸 대표 이미지: ImageRenderer 가 제대로 그렸으면 그것, 아니면 색이 가장 많은 것.
+    @MainActor
+    static func image<V: View>(of view: V, size: CGSize) -> NSImage? {
+        let results = candidates(of: view, size: size)
+        if let rendered = results.first(where: { $0.name == "imag" }), rendered.colors >= 60 {
+            print("INFO 렌더 채택 imag · 고유색 \(rendered.colors)")
+            return rendered.image
         }
         guard let best = results.max(by: { $0.colors < $1.colors }) else { return nil }
         print("INFO 렌더 채택 \(best.name) · 고유색 \(best.colors)")
@@ -46,7 +56,7 @@ enum Snapshot {
     }
 
     @MainActor
-    private static func viaHostingView(_ view: AnyView, size: CGSize, scale: CGFloat = 2) -> [(String, NSImage)]? {
+    private static func viaHostingView(_ view: AnyView, size: CGSize, scale: CGFloat = 2) -> NSImage? {
         let hosting = NSHostingView(rootView: view)
         hosting.frame = NSRect(origin: .zero, size: size)
 
@@ -69,6 +79,11 @@ enum Snapshot {
         hosting.layoutSubtreeIfNeeded()
         hosting.displayIfNeeded()
 
+        defer {
+            window.orderOut(nil)
+            window.contentView = nil
+        }
+
         guard let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil,
             pixelsWide: Int(size.width * scale),
@@ -81,20 +96,14 @@ enum Snapshot {
             bytesPerRow: 0,
             bitsPerPixel: 0
         ) else {
-            window.orderOut(nil)
             return nil
         }
         rep.size = size
         hosting.cacheDisplay(in: hosting.bounds, to: rep)
 
-        var results: [(String, NSImage)] = []
-        let cached = NSImage(size: size)
-        cached.addRepresentation(rep)
-        results.append(("NSHostingView", cached))
-
-        window.orderOut(nil)
-        window.contentView = nil
-        return results
+        let image = NSImage(size: size)
+        image.addRepresentation(rep)
+        return image
     }
 
     static func pngData(_ image: NSImage) -> Data? {
@@ -134,12 +143,16 @@ enum Reporter {
         var failures: [String] = []
 
         func shoot(_ name: String, size: CGSize, view: AnyView) {
-            guard let image = Snapshot.image(of: view, size: size) else {
+            let results = Snapshot.candidates(of: view, size: size)
+            guard !results.isEmpty else {
                 failures.append(name)
                 print("FAIL 이미지를 만들지 못했습니다 — \(name)")
                 return
             }
-            guard let data = Snapshot.pngData(image) else {
+            let primary = results.first(where: { $0.name == "imag" && $0.colors >= 60 })
+                ?? results.max(by: { $0.colors < $1.colors })!
+
+            guard let data = Snapshot.pngData(primary.image) else {
                 failures.append(name)
                 print("FAIL PNG 로 바꾸지 못했습니다 — \(name)")
                 return
@@ -151,9 +164,8 @@ enum Reporter {
                 print("FAIL 저장하지 못했습니다 — \(name): \(error.localizedDescription)")
                 return
             }
-            let colors = Snapshot.distinctColorCount(image)
-            print("INFO \(name).png \(Int(size.width))×\(Int(size.height))pt · 고유색 \(colors)")
-            if colors < 40 {
+            print("INFO \(name).png \(Int(size.width))×\(Int(size.height))pt · \(primary.name) · 고유색 \(primary.colors)")
+            if primary.colors < 60 {
                 failures.append(name)
                 print("FAIL 화면이 거의 비어 있습니다 — \(name)")
             }
