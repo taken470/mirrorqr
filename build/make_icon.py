@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DroidQR 앱 아이콘 (1024×1024) 생성 — 외부 의존성 없이 PIL 만 사용."""
+"""MirrorQR 앱 아이콘 (1024×1024) 생성 — 외부 의존성 없이 PIL 만 사용."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter

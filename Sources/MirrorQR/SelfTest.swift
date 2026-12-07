@@ -1,0 +1,334 @@
+import AppKit
+import Foundation
+import SwiftUI
+import MirrorQRCore
+
+/// 앱 안에서 핵심 로직과 화면 렌더링을 스스로 점검한다 (`--selftest`).
+///
+/// 화면 문장은 시스템 언어를 따르므로, 영어·한국어를 모두 고정해 가며 확인한다.
+@MainActor
+enum SelfTest {
+    static func run() -> Int32 {
+        var failures: [String] = []
+        let originalLanguage = L10n.language
+        defer { L10n.setLanguage(originalLanguage) }
+
+        func check(_ condition: Bool, _ label: String) {
+            if condition {
+                print("PASS \(label)")
+            } else {
+                failures.append(label)
+                print("FAIL \(label)")
+            }
+        }
+
+        func info(_ text: String) {
+            print("INFO \(text)")
+        }
+
+        // QR 페이로드
+        let payload = QRPayload.make(serviceName: "MirrorQR-4821", password: "k7mq3f9tz2")
+        check(payload == "WIFI:T:ADB;S:MirrorQR-4821;P:k7mq3f9tz2;;", "QR 페이로드 형식")
+        check(QRPayload.make(serviceName: "a;b", password: "c:d") == "WIFI:T:ADB;S:a\\;b;P:c\\:d;;", "QR 이스케이프")
+        check(QRPayload.isWellFormed(payload), "QR 페이로드 검사")
+        let credentials = QRPayload.credentials()
+        check(credentials.serviceName.hasPrefix("MirrorQR-"), "서비스 이름 접두사")
+        check(credentials.serviceName.count == "MirrorQR-".count + 4, "서비스 이름 자릿수")
+        check(credentials.password.count == 10, "비밀번호 길이")
+        check(MirrorQRVersion.appName == "MirrorQR", "앱 이름")
+        check(MirrorQRVersion.bundleIdentifier == "kr.yeonhwa.mirrorqr", "번들 식별자")
+
+        // 안내문 — 언어별 · 기종별
+        for language in AppLanguage.allCases {
+            L10n.setLanguage(language)
+            let korean = language == .ko
+            for brand in DeviceBrand.allCases {
+                let sections = SetupGuide.sections(for: brand)
+                check(SetupGuide.isNumberingContinuous(sections), "안내문 번호 연속 — \(language.rawValue) \(brand.rawValue)")
+                check(SetupGuide.stepCount(for: brand) == 14, "안내문 단계 수 14 — \(language.rawValue) \(brand.rawValue)")
+                let text = guideText(for: brand)
+                check(!text.contains("brew"), "맥 설치 명령 없음 — \(language.rawValue) \(brand.rawValue)")
+                check(!text.contains("Homebrew"), "Homebrew 안내 없음 — \(language.rawValue) \(brand.rawValue)")
+                check(text.contains("Shift+Space"), "한/영 단축키 — \(language.rawValue) \(brand.rawValue)")
+                check(text.contains("ABC"), "맥 입력기 ABC 안내 — \(language.rawValue) \(brand.rawValue)")
+                check(text.contains("MAC"), "Wi-Fi MAC 안내 — \(language.rawValue) \(brand.rawValue)")
+                check(
+                    korean ? text.contains("권한 모니터링") : text.lowercased().contains("permission monitoring"),
+                    "권한 모니터링 안내 — \(language.rawValue) \(brand.rawValue)"
+                )
+                check(
+                    korean ? text.contains("무선 디버깅") : text.contains("Wireless debugging"),
+                    "무선 디버깅 안내 — \(language.rawValue) \(brand.rawValue)"
+                )
+                check(
+                    korean ? text.contains("7번") : text.lowercased().contains("seven times"),
+                    "개발자 옵션 7번 — \(language.rawValue) \(brand.rawValue)"
+                )
+            }
+        }
+
+        L10n.setLanguage(.ko)
+        check(guideText(for: .samsung).contains("빌드번호"), "삼성은 「빌드번호」")
+        check(guideText(for: .xiaomi).contains("OS 버전"), "샤오미는 「OS 버전」")
+        check(guideText(for: .xiaomi).contains("USB 디버깅(보안 설정)"), "샤오미 보안 설정 안내")
+        check(
+            guideText(for: .samsung).contains("휴대폰 MAC") || guideText(for: .samsung).contains("휴대전화 MAC"),
+            "삼성 MAC 주소 안내"
+        )
+        check(guideText(for: .xiaomi).contains("권한 모니터링 사용 안 함"), "샤오미 권한 모니터링 안내")
+
+        L10n.setLanguage(.en)
+        check(guideText(for: .samsung).contains("Build number"), "영문 — 삼성 Build number")
+        check(guideText(for: .xiaomi).contains("OS version"), "영문 — 샤오미 OS version")
+        check(guideText(for: .xiaomi).contains("USB debugging (Security settings)"), "영문 — 샤오미 보안 설정")
+        check(guideText(for: .xiaomi).contains("Permission monitoring"), "영문 — 권한 모니터링")
+        check(guideText(for: .samsung).contains("Phone MAC"), "영문 — 갤럭시 Phone MAC")
+        check(SetupGuide.circled(1) == "①" && SetupGuide.circled(20) == "⑳", "번호 원문자")
+
+        // 기종 짐작
+        check(DeviceBrand.guess(model: "SM_G973N") == .samsung, "기종 짐작 — 삼성")
+        check(DeviceBrand.guess(model: "2311DRK48G") == .xiaomi, "기종 짐작 — 포코")
+        check(DeviceBrand.guess(model: "POCO F5") == .xiaomi, "기종 짐작 — POCO 이름")
+        check(DeviceBrand.guess(model: "Pixel_8") == .other, "기종 짐작 — 기타")
+
+        // scrcpy 옵션 · 키보드 전환
+        check(ScrcpyOptions().keyboardMode == .uhid, "키보드 기본값 UHID")
+        let uhid = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: true, stayAwake: true, keyboardMode: .uhid)
+        check(
+            uhid.arguments(serial: "192.168.0.126:45337") == ["--keyboard=uhid", "--always-on-top", "--stay-awake", "--serial=192.168.0.126:45337"],
+            "scrcpy 인자 (UHID)"
+        )
+        let sdk = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: false, stayAwake: false, keyboardMode: .sdk)
+        check(sdk.arguments() == ["--keyboard=sdk", "--turn-screen-off"], "scrcpy 인자 (SDK)")
+        check(uhid.summary().contains("UHID"), "옵션 요약 UHID")
+        check(sdk.summary().contains("SDK"), "옵션 요약 SDK")
+
+        // 끊긴 무선 기기 정리 · 포트 변경 복구
+        let staleList = """
+        List of devices attached
+        192.168.0.126:34887    offline product:duchamp model:2311DRK48G transport_id:3
+        R58M12ABCDE            device usb:1-1 product:beyond1q model:SM_G973N transport_id:1
+        """
+        let staleDevices = AdbDevicesParser.parse(staleList)
+        let connectServices = MdnsServiceParser.parse("""
+        List of discovered mdns services
+        adb-R58M12ABCDE\t_adb-tls-connect._tcp\t192.168.0.126:45337
+        """)
+        let plan = DeviceRecovery.plan(devices: staleDevices, services: connectServices)
+        check(plan.staleSerials == ["192.168.0.126:34887"], "offline 무선 기기 찾기")
+        check(plan.connectTargets.map(\.text) == ["192.168.0.126:45337"], "새 포트 연결 대상")
+        check(DeviceRecovery.replacement(for: "192.168.0.126:34887", services: connectServices)?.text == "192.168.0.126:45337", "포트 변경 대체 주소")
+        check(DeviceRecovery.bestDevice(in: staleDevices, preferredSerial: "192.168.0.126:34887")?.id == "R58M12ABCDE", "끊긴 기기 대신 쓸 기기")
+        check(DeviceRecovery.bestDevice(in: AdbDevicesParser.parse("""
+        List of devices attached
+        192.168.0.126:45337    device product:duchamp model:2311DRK48G transport_id:2
+        """), preferredSerial: "192.168.0.126:34887")?.id == "192.168.0.126:45337", "같은 IP의 새 포트 선택")
+
+        // adb 출력 파싱
+        let devicesOutput = """
+        List of devices attached
+        R58M12ABCDE            device usb:1-1 product:beyond1q model:SM_G973N device:beyond1 transport_id:1
+        192.168.0.42:37123     device product:shiba model:Pixel_8 device:shiba transport_id:2
+        """
+        let devices = AdbDevicesParser.parse(devicesOutput)
+        check(devices.count == 2, "adb devices 파싱")
+        check(devices.first?.displayName == "SM G973N", "기기 이름 표시")
+        check(devices.last?.isWireless == true, "무선 기기 구분")
+
+        let mdnsOutput = """
+        List of discovered mdns services
+        adb-R58M12ABCDE\t_adb-tls-pairing._tcp\t192.168.0.42:37123
+        adb-R58M12ABCDE\t_adb-tls-connect._tcp\t192.168.0.42:42117
+        """
+        let services = MdnsServiceParser.parse(mdnsOutput)
+        check(services.count == 2, "adb mdns 파싱")
+        check(services.first?.isPairing == true, "페어링 서비스 구분")
+        check(services.first?.endpoint.text == "192.168.0.42:37123", "mDNS 주소")
+
+        let paired = PairingResult.parse(exitCode: 0, output: "Successfully paired to 192.168.0.42:37123 [guid=adb-R58M12ABCDE]")
+        check(paired.isSuccess, "페어링 성공 파싱")
+        check(PairingResult.parse(exitCode: 1, output: "Failed: Wrong password or connection was dropped.") == .wrongPassword, "잘못된 비밀번호 파싱")
+        check(PairingResult.parse(exitCode: 1, output: "failed to connect to '192.168.0.42:37123': Connection refused") == .unreachable(detail: "failed to connect to '192.168.0.42:37123': Connection refused"), "연결 거부 파싱")
+
+        check(Endpoint.parse("[fe80::1]:37125")?.text == "[fe80::1]:37125", "IPv6 주소 표기")
+        check(ShellQuote.quote("a b;c") == "'a b;c'", "셸 인용")
+
+        // adb 충돌 감지 (예전 adb 가 서버를 잡고 있을 때)
+        let conflict = AdbConflictDetector.detect(in: """
+        adb server version (41) doesn't match this client (39); killing...
+        * daemon started successfully
+        """)
+        check(conflict.isDetected, "adb 충돌 감지")
+        check(!AdbConflictDetector.detect(in: "List of devices attached\nR58M12ABCDE device").isDetected, "adb 정상 출력은 충돌 아님")
+        let psOutput = """
+          123 /opt/homebrew/bin/adb -L tcp:5037 fork-server server
+          456 /Applications/MirrorQR.app/Contents/Resources/tools/adb -L tcp:5037 fork-server server
+          789 /usr/bin/grep adb
+        """
+        let foreign = AdbConflictDetector.foreignProcesses(
+            inPS: psOutput,
+            excluding: ["/Applications/MirrorQR.app/Contents/Resources/tools/adb"]
+        )
+        check(foreign.count == 1 && foreign[0].contains("/opt/homebrew/bin/adb"), "다른 adb 프로세스 찾기")
+
+        // scrcpy 경고 · 오류
+        let scrcpyOutput = """
+        INFO: scrcpy 5.0.1 <https://github.com/Genymobile/scrcpy>
+        WARN: Could not open audio device
+        ERROR: Could not find any USB device
+        [server] WARN: input injection failed
+        """
+        let highlights = ScrcpyLog.highlights(in: scrcpyOutput)
+        check(highlights.count == 3, "scrcpy WARN·ERROR 추출")
+        check(highlights.first?.severity == .warn, "WARN 구분")
+        check(highlights[1].severity == .error, "ERROR 구분")
+        check(ScrcpyLog.highlights(in: "INFO: nothing to see").isEmpty, "경고 없으면 비어 있음")
+
+        var tail = ScrcpyLog.Tail()
+        let tempLog = FileManager.default.temporaryDirectory
+            .appendingPathComponent("mirrorqr-selftest-\(UUID().uuidString).log")
+        try? "INFO: start\nWARN: first\n".write(to: tempLog, atomically: true, encoding: .utf8)
+        check(tail.readNew(from: tempLog).contains("WARN: first"), "로그 뒷부분 읽기")
+        check(tail.readNew(from: tempLog).isEmpty, "새 줄 없으면 빈 결과")
+        if let handle = try? FileHandle(forWritingTo: tempLog) {
+            handle.seekToEndOfFile()
+            try? handle.write(contentsOf: Data("ERROR: later\n".utf8))
+            try? handle.close()
+        }
+        check(tail.readNew(from: tempLog).contains("ERROR: later"), "이어 붙은 줄만 읽기")
+        tail.reset()
+        check(tail.readNew(from: tempLog).contains("INFO: start"), "처음부터 다시 읽기")
+        try? FileManager.default.removeItem(at: tempLog)
+
+        // 설정 이전 (DroidQR → MirrorQR)
+        let suite = "mirrorqr.selftest.\(UUID().uuidString)"
+        if let scratch = UserDefaults(suiteName: suite) {
+            scratch.removePersistentDomain(forName: suite)
+            scratch.set(true, forKey: "droidqr.alwaysOnTop")
+            scratch.set("sdk", forKey: "droidqr.keyboardMode")
+            let copied = SettingsMigration.migrate(into: scratch, fromLegacySuite: nil)
+            check(copied.contains("mirrorqr.alwaysOnTop"), "설정 이전 — 토글")
+            check(scratch.object(forKey: "mirrorqr.alwaysOnTop") as? Bool == true, "설정 이전 — 값")
+            check(scratch.string(forKey: "mirrorqr.keyboardMode") == "sdk", "설정 이전 — 키보드 방식")
+            scratch.set(false, forKey: "mirrorqr.alwaysOnTop")
+            _ = SettingsMigration.migrate(into: scratch, fromLegacySuite: nil)
+            check(scratch.object(forKey: "mirrorqr.alwaysOnTop") as? Bool == false, "새 설정이 우선")
+            scratch.removePersistentDomain(forName: suite)
+        } else {
+            check(false, "설정 이전 점검용 UserDefaults")
+        }
+
+        // 맥 입력기 — 경고 · 자동 전환/복원
+        let koreanSource = InputSourceState(id: "com.apple.inputmethod.Korean.2SetKorean", name: "두벌식", isASCIICapable: false)
+        check(InputSourcePolicy.shouldWarn(koreanSource), "한글 입력기 경고")
+        check(!InputSourcePolicy.shouldWarn(.ascii), "영문 입력기는 경고 없음")
+        check(!InputSourcePolicy.shouldWarn(.unknown), "읽지 못하면 경고 없음")
+        check(InputSourcePolicy.isKorean(koreanSource), "한글 입력기 판별")
+
+        var swap = InputSourceSwapGuard(enabled: true)
+        check(swap.mirroringActivated(current: .ascii) == .none, "이미 영문이면 전환 없음")
+        switch swap.mirroringActivated(current: koreanSource) {
+        case .switchToASCII(let restore):
+            check(restore == koreanSource, "한글이면 영문 전환 + 기억")
+        default:
+            check(false, "한글이면 영문 전환")
+        }
+        check(swap.hasSavedSource, "되돌릴 입력기 기억")
+        switch swap.mirroringDeactivated() {
+        case .restore(let source):
+            check(source == koreanSource, "나갈 때 한글로 복원")
+        default:
+            check(false, "나갈 때 복원")
+        }
+        check(!swap.hasSavedSource, "복원 뒤 기억 지움")
+
+        var off = InputSourceSwapGuard(enabled: false)
+        check(off.mirroringActivated(current: koreanSource) == .none, "토글 꺼짐 — 전환 안 함")
+        var failing = InputSourceSwapGuard(enabled: true)
+        _ = failing.mirroringActivated(current: koreanSource)
+        failing.switchFailed()
+        check(failing.mirroringDeactivated() == .none, "전환 실패 뒤 복원 없음")
+        var toggled = InputSourceSwapGuard(enabled: true)
+        _ = toggled.mirroringActivated(current: koreanSource)
+        switch toggled.setEnabled(false) {
+        case .restore(let source):
+            check(source == koreanSource, "토글을 끄면 바로 복원")
+        default:
+            check(false, "토글을 끄면 복원")
+        }
+
+        // 도구 경로 — 번들 내장이 1순위
+        check(BundledTools.directory(forExecutableAt: "/Applications/MirrorQR.app/Contents/MacOS/MirrorQR") == "/Applications/MirrorQR.app/Contents/Resources/tools", "번들 도구 경로 계산")
+        let bundledCandidates = ToolSearch.candidatePaths(
+            for: "adb",
+            home: "/Users/me",
+            pathDirectories: ["/usr/bin"],
+            bundledDirectory: "/Applications/MirrorQR.app/Contents/Resources/tools"
+        )
+        check(bundledCandidates.first == "/Applications/MirrorQR.app/Contents/Resources/tools/adb", "번들 adb 가 1순위")
+        check(bundledCandidates.contains("/opt/homebrew/bin/adb"), "시스템 adb 는 폴백")
+        check(bundledCandidates.contains("/Users/me/Library/Android/sdk/platform-tools/adb"), "Android SDK 후보")
+
+        // 앱 번들에 실제로 들어 있는 도구 실행 점검
+        let runningFromApp = Bundle.main.bundlePath.hasSuffix(".app")
+        if let directory = BundledTools.directory(forExecutableAt: Bundle.main.executablePath ?? "") {
+            let adb = BundledTools.candidates(named: BundledTools.adbName, in: directory).first { FileManager.default.isExecutableFile(atPath: $0) }
+            let scrcpy = BundledTools.candidates(named: BundledTools.scrcpyName, in: directory).first { FileManager.default.isExecutableFile(atPath: $0) }
+            let server = BundledTools.serverPath(in: directory)
+            info("번들 도구 폴더 — \(directory)")
+            info("adb — \(adb ?? "없음")")
+            info("scrcpy — \(scrcpy ?? "없음")")
+            info("scrcpy-server — \(FileManager.default.fileExists(atPath: server) ? "있음" : "없음")")
+
+            if runningFromApp {
+                check(adb != nil, "번들에 adb 내장")
+                check(scrcpy != nil, "번들에 scrcpy 내장")
+                check(FileManager.default.fileExists(atPath: server), "번들에 scrcpy-server 내장")
+                if let adb {
+                    let version = CommandRunner.run(adb, ["version"], timeout: 15).output
+                    check(version.contains("Android Debug Bridge version"), "번들 adb 실행")
+                    info(version.split(separator: "\n").first.map(String.init) ?? "")
+                }
+                if let scrcpy {
+                    let version = CommandRunner.run(scrcpy, ["--version"], timeout: 15).output
+                    check(version.contains("scrcpy"), "번들 scrcpy 실행")
+                    info(version.split(separator: "\n").first.map(String.init) ?? "")
+                }
+            } else {
+                info("앱 번들 밖에서 실행 중 — 내장 도구 검사는 건너뜁니다")
+            }
+        } else {
+            check(!runningFromApp, "번들 도구 폴더 계산")
+            info("번들 도구 폴더 없음 (\(Bundle.main.bundlePath))")
+        }
+
+        // 실제 그리기 — 두 언어 모두
+        let qr = QRCodeImage.make(payload, moduleScale: 6)
+        check(qr != nil, "QR 이미지 생성")
+        if let qr {
+            let colors = Snapshot.distinctColorCount(qr, step: 1)
+            check(colors >= 2, "QR 이미지가 흑백으로 그려짐 (색 \(colors))")
+        }
+
+        for language in AppLanguage.allCases {
+            L10n.setLanguage(language)
+            let model = AppModel(preview: true)
+            let card = AnyView(ConnectView(model: model).background(Theme.canvas))
+            if let image = Snapshot.image(of: card, size: CGSize(width: 782, height: 820)) {
+                let colors = Snapshot.distinctColorCount(image)
+                check(colors > 100, "연결 화면이 그려짐 — \(language.rawValue) (색 \(colors))")
+            } else {
+                check(false, "연결 화면 렌더링 — \(language.rawValue)")
+            }
+        }
+
+        print(failures.isEmpty ? "SELFTEST OK" : "SELFTEST FAILED (\(failures.count))")
+        return failures.isEmpty ? 0 : 1
+    }
+
+    private static func guideText(for brand: DeviceBrand) -> String {
+        SetupGuide.sections(for: brand)
+            .flatMap { section in section.steps.map { "\($0.title) \($0.detail) \($0.path ?? "")" } }
+            .joined(separator: " ")
+    }
+}

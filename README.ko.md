@@ -1,0 +1,189 @@
+# MirrorQR
+
+**안드로이드를 위한 macOS 아이폰 미러링 — 터미널 없이, 네이티브 SwiftUI, QR 무선 연결**
+
+[![플랫폼](https://img.shields.io/badge/platform-macOS%2013%2B-black)](https://www.apple.com/macos/)
+[![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
+[![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
+[![라이선스](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![English](https://img.shields.io/badge/README-English-blue)](README.md)
+
+안드로이드 폰 화면을 맥에 띄우고 **맥 키보드로 그대로 입력**하는 앱입니다. macOS 세쿼이아의
+아이폰 미러링과 같은 경험을 안드로이드에서 하도록 만들었습니다. 무선 디버깅은 **QR 한 장**으로
+끝나고, 그다음부터는 버튼 하나입니다. 터미널도, Homebrew 도, 외울 `adb` 명령도 없습니다.
+
+<img src="docs/MirrorQR-demo.gif" width="820" alt="MirrorQR demo">
+
+> [!CAUTION]
+> **글자가 안 쳐질 때는 맥 입력기를 `ABC`(영문)으로 전환하세요. 한/영 전환은 미러링 창 안에서
+> `Shift+Space`를 누르면 됩니다.**
+> 맥 입력기가 한글(비ASCII) 상태이면 macOS 가 글쇠를 IME 조합으로 붙잡아 `scrcpy` 로 전달하지
+> 않습니다. 숫자·괄호는 들어가는데 글자만 안 들어가는 증상이 정확히 이 경우입니다. MirrorQR 는
+> 미러링 창을 쓰는 동안 맥 입력기를 `ABC`로 스스로 바꾸고, 창에서 나가면 원래 한글 입력기로
+> 되돌립니다(연결 옵션 → *맥 입력기 자동 영문(ABC) 전환*).
+
+![연결 화면](docs/screenshot-ko.png)
+
+## 왜 MirrorQR 인가
+
+`scrcpy` 는 훌륭하지만 macOS 에서는 터미널과 `adb`·`scrcpy` 설치를 전제로 합니다.
+MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다.
+
+| | 터미널 `scrcpy` | **MirrorQR** |
+|---|---|---|
+| 설치 | `brew install scrcpy android-platform-tools` | `.dmg` 를 열고 「응용 프로그램」으로 옮김 |
+| 첫 연결 | 무선 디버깅 켜고 IP·포트 읽어 `adb pair`, `adb connect` | QR 한 장 스캔 |
+| 그다음부터 | `adb connect IP:PORT` 후 `scrcpy` | **미러링 시작** 버튼 |
+| 잠들었다 깨면 포트 변경 | `Server connection failed` — 페어링 다시 | mDNS 로 새 포트를 찾아 자동 재연결 |
+| 키보드가 안 먹힘 | 터미널에서 `WARN:`/`ERROR:` 를 찾아야 | 앱 화면에 경고가 뜨고, 맥 입력기를 ABC 로 자동 전환 |
+| 폰 메뉴 안내 | 기억에 의존 | 기종별 14단계 (갤럭시 / 샤오미·포코 / 기타) |
+| 언어 | 영어만 | macOS 시스템 언어에 따라 한국어·영어 |
+
+## 기능
+
+- **QR 하나, 터미널 0** — 일회용 `_adb-tls-pairing._tcp` 서비스를 광고하고 `WIFI:T:ADB;…`
+  페이로드를 QR 로 그린 뒤 `adb pair` 와 `adb connect` 를 앱이 실행합니다.
+- **도구 내장** — `adb`·`scrcpy`·`scrcpy-server` 가 `MirrorQR.app/Contents/Resources/tools` 안에
+  들어 있습니다. 깨끗한 맥에서도 Homebrew 경로 의존성이 0건입니다.
+- **맥 키보드 입력** — `--keyboard=uhid` 로 폰이 실제 키보드로 인식합니다. `Shift+Space` 한/영,
+  Gboard·삼성 키보드가 그대로 동작합니다. 글자가 안 들어가는 기기에서는 `--keyboard=sdk` 로
+  바꿀 수 있습니다.
+- **맥 입력기 가드** — 미러링 창을 앞으로 가져오면 맥 입력기를 `ABC`로 바꾸고, 나가면 원래
+  입력기로 되돌립니다. 바꾸지 못하면 빨간 배너로 안내합니다.
+- **adb 충돌 정리** — Homebrew·Android Studio·다른 앱의 옛 `adb` 가 5037 포트를 잡고 있으면
+  키보드까지 막힙니다. MirrorQR 가 충돌을 감지해 내장 `adb` 로 `kill-server` 후 다시 시작하고,
+  **adb 정리** 버튼을 보여 줍니다.
+- **scrcpy 진단 실시간 표시** — `scrcpy.log` 의 `WARN:`/`ERROR:` 줄이 파일에만 남지 않고 앱
+  화면에 바로 뜹니다.
+- **포트 변경 복구** — `offline` 으로 남은 무선 기기를 정리하고 새 mDNS 포트로 자동 재연결합니다.
+- **영어 · 한국어 UI** — 안내 14단계, 메뉴, 알림, 오류 문구까지 macOS 시스템 언어를 따릅니다.
+- **개인정보** — 화면·연락처·파일을 저장하거나 보내지 않습니다. 설정값만 `UserDefaults` 에,
+  미러링 기록은 `~/Library/Logs/MirrorQR/scrcpy.log` 에 남습니다.
+
+## 설치
+
+1. Releases 에서 `MirrorQR-v1.2.0.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
+2. ad-hoc 서명이라 처음 한 번 Gatekeeper 가 묻습니다 — 앱을 **오른쪽 클릭 → 「열기」**.
+   그래도 막히면:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/MirrorQR.app
+   ```
+3. 끝입니다. 터미널도 Homebrew 도 필요 없습니다.
+
+macOS 13 Ventura 이상(애플 실리콘·인텔 유니버설), 무선 디버깅은 Android 11 이상에서 됩니다.
+
+## 3단계 연결
+
+```
+폰: 설정 → 개발자 옵션 → 무선 디버깅 → "QR 코드로 기기 페어링"
+맥: MirrorQR → QR 페어링  (QR 이 바로 뜹니다)
+    → 앱이 mDNS 로 폰을 찾아 adb pair 를 대신 실행
+    → 이어서 새 포트로 adb connect 까지 자동
+다음부터: 연결 → 미러링 시작
+```
+
+- **처음 한 번만**: 개발자 옵션(「빌드번호」·「OS 버전」 7번 탭)을 켜고 **USB 디버깅**,
+  **USB 디버깅(보안 설정)**(샤오미·포코 키보드 입력에 필요), **무선 디버깅**을 켭니다. 앱의
+  **처음 설정** 화면이 기종에 맞는 실제 메뉴 이름으로 14단계를 정리해 줍니다.
+- QR 이 안 되는 네트워크(공유기 AP 격리)라면 **IP · 코드** 탭에서 「페어링 코드로 기기 페어링」에
+  보이는 IP·포트·6자리 코드를 직접 적습니다.
+
+## 키보드 · 입력기
+
+| 증상 | 원인 | 해결 |
+|---|---|---|
+| 숫자와 `[]` 는 들어가는데 글자만 안 들어감 | 맥 입력기가 한글(IME 조합이 글쇠를 붙잡음) | 맥 입력기를 `ABC` 로 바꾸고, **미러링 창 안에서** `Shift+Space` |
+| 아무것도 안 들어감 | 폰의 *USB 디버깅(보안 설정)* 꺼짐, 또는 옛 `adb` 가 5037 포트 점유 | 해당 항목 켜기 / **adb 정리** |
+| 한/영이 안 바뀜 | Gboard 물리 키보드 단축키가 다름 | Gboard → 설정 → 물리 키보드 → *입력 언어 전환* 을 `Shift+Space` 또는 `Ctrl+Space` |
+| 마우스는 되는데 키보드만 안 됨 | HyperOS 권한 모니터링 | 개발자 옵션 맨 아래 → *권한 모니터링 사용 안 함* |
+| 창이 열렸다 바로 닫힘 | 앱의 **scrcpy 경고 · 오류** 카드 확인 | `WARN:`/`ERROR:` 줄이 원인을 그대로 알려 줍니다 |
+
+**맥 입력기 자동 영문(ABC) 전환**은 기본으로 켜져 있습니다. 미러링 창을 클릭하면 ASCII 입력
+소스로 바꾸고, 다른 맥 앱으로 넘어가면 쓰고 있던 한글 입력기로 되돌립니다.
+
+## 문제 해결
+
+**샤오미 · 포코 (HyperOS)**
+- *USB 디버깅(보안 설정)* 을 켜고 확인 창 3번을 끝까지 수락합니다.
+- 개발자 옵션 맨 아래의 *권한 모니터링 사용 안 함* 을 체크합니다.
+- Wi-Fi 를 *기기 MAC 사용*(무작위 아님)으로 바꾸고 절전을 끕니다. 그러지 않으면 무선 디버깅이
+  스스로 꺼지고 포트가 바뀝니다.
+
+**삼성 갤럭시**
+- *USB 디버깅(보안 설정)* 은 대개 없으니 건너뜁니다.
+- 설정 → 연결 → Wi-Fi → *MAC 주소 유형* → *휴대전화 MAC*.
+
+**모든 기기**
+- 폰과 맥이 같은 와이파이에 있어야 하고, 기기 간 통신 차단(AP 격리)·VPN 이 켜져 있으면 mDNS 가
+  끊깁니다.
+- 잠들었다 깨서 주소가 바뀌면 **새로고침**을 누르세요. 새 포트를 자동으로 찾습니다.
+
+## 개인정보
+
+MirrorQR 는 화면·연락처·파일을 저장하거나 업로드하지 않습니다. 로컬 네트워크에서 mDNS 로 폰을
+찾고, 앱에 들어 있는 `adb`·`scrcpy` 를 실행할 뿐입니다. 설정값(토글·키보드 방식·기종·마지막
+기기)은 `kr.yeonhwa.mirrorqr` 도메인의 `UserDefaults` 에, 미러링 기록은
+`~/Library/Logs/MirrorQR/scrcpy.log` 에 남습니다. 어디로도 보내지 않습니다. 맥 입력기 확인
+(`TISCopyCurrentKeyboardInputSource`)은 읽기 전용 시스템 API 라 별도 권한이 필요 없습니다.
+
+## 소스에서 빌드
+
+```bash
+git clone https://github.com/taken470/droidqr.git && cd droidqr
+swift test                 # 단위 테스트 30여 개 (핵심 로직·진단·다국어)
+bash build/ci_macos.sh     # dist/MirrorQR.app, .zip, .dmg, dist/shots/{en,ko}/*.png
+```
+
+같은 스크립트가 GitHub Actions(`.github/workflows/build-macos.yml`, `macos-latest`)에서도 돕니다:
+단위 테스트, 유니버설 릴리스 빌드, 도구 내장, ad-hoc 서명, `--selftest`, 영어·한국어
+`--render-shots`, `--smoke` 실행, DMG 생성, `hdiutil verify`, 그리고 실제 DMG 를 붙여 제3자 고지
+문서 8종이 모두 들어 있는지 확인합니다.
+
+### 자체 점검
+
+- `--version` — 버전 출력
+- `--selftest` — QR 페이로드, adb/mDNS 파싱, scrcpy 인자, **두 언어**의 안내 14단계, 포트 복구,
+  adb 충돌 감지, scrcpy 로그 파싱, 설정 이전, 입력기 전환·복원 상태 기계, 그리고 번들
+  `adb`·`scrcpy`·`scrcpy-server` 가 실제로 실행되는지 검사 (`SELFTEST OK`)
+- `--render-shots <폴더>` — 모든 화면을 영어·한국어로, 그리고 입력기 경고·scrcpy 경고·adb 충돌
+  화면까지 그립니다 (`SHOTS OK`)
+- `--smoke` — 실제 창을 띄워 봅니다 (`SMOKE OK`)
+- `--lang en|ko` — 화면 언어를 강제합니다
+
+## 구성
+
+```
+Sources/MirrorQRCore/    로직: QR 페이로드, adb/mDNS 파싱, 도구 경로, 포트 복구,
+                         scrcpy 옵션, adb 충돌, scrcpy 로그, 입력기 규칙,
+                         다국어(L10n), 안내 14단계
+Sources/MirrorQR/        앱: SwiftUI 화면, AppModel, Bonjour, adb 실행,
+                         InputSourceMonitor/Guard (Carbon TIS)
+Tests/MirrorQRCoreTests/ 단위 테스트
+Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENSE-*.txt
+build/ci_macos.sh        macOS 빌드·도구 내장·점검·패키징
+docs/                    demo.gif · 스크린샷
+```
+
+## 제3자 소프트웨어
+
+MirrorQR 에는 수정하지 않은 공식 배포본이 들어 있습니다.
+
+- [scrcpy](https://github.com/Genymobile/scrcpy) 5.0.1 (+ `scrcpy-server`) — Apache License 2.0
+- adb — Android SDK Platform-Tools 37.0.1 — Apache License 2.0
+- 그 안에 정적으로 링크된 라이브러리: FFmpeg 9.0.2 (LGPL-2.1+), libusb 1.0.30 (LGPL-2.1+),
+  dav1d 1.5.4 (BSD-2-Clause), SDL 3.4.18 (zlib), zlib (zlib)
+
+고지 전문·정확한 버전·SHA-256·3년 소스 제공 안내는
+[`Resources/LICENSES.txt`](Resources/LICENSES.txt) 와 [`Resources/SOURCES.txt`](Resources/SOURCES.txt)
+에 있습니다. 같은 문서가 `MirrorQR.app/Contents/Resources/tools` 와 DMG 루트에 함께 들어가며,
+앱의 **처음 설정 → 라이선스** 버튼으로 폴더를 열 수 있습니다.
+
+## 라이선스
+
+MirrorQR 자체 Swift 코드는 MIT 라이선스입니다 — [LICENSE](LICENSE).
+번들 도구는 각자의 라이선스를 따릅니다(위 목록).
+
+## 만든 사람
+
+마이클정(Melach / 연화사진관)과 연화가 만들었습니다. 글로벌 오픈소스 공개를 위해 이름을
+**MirrorQR** 로 정했습니다. 이슈와 풀 리퀘스트를 환영합니다.

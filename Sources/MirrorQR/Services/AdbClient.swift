@@ -1,0 +1,157 @@
+import Foundation
+import MirrorQRCore
+
+/// adb 한 벌. 경로를 값으로 들고 다녀 백그라운드에서도 안전하게 쓴다.
+struct AdbClient {
+    let path: String?
+
+    var isAvailable: Bool { path != nil }
+
+    private func run(_ arguments: [String], timeout: TimeInterval = 20) -> CommandResult? {
+        guard let path else { return nil }
+        return CommandRunner.run(path, arguments, timeout: timeout)
+    }
+
+    private static func firstLine(_ text: String) -> String {
+        text.split(separator: "\n").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
+    }
+
+    @discardableResult
+    func startServer() -> String {
+        run(["start-server"], timeout: 15)?.output ?? ""
+    }
+
+    /// 다른 경로의 adb 가 서버를 잡고 있으면 내장 adb 로 서버를 다시 시작한다.
+    /// (예전 앱·Homebrew·Android Studio 의 adb 가 남아 있으면 이 앱의 adb 가 붙지 못하고,
+    ///  그 상태에서는 키보드 입력까지 통째로 막힌다 — 실기기에서 확인된 원인.)
+    func ensureServer() -> (notes: [String], conflict: AdbConflict) {
+        var notes: [String] = []
+        let first = startServer()
+        notes.append("adb start-server — \(Self.firstLine(first))")
+        var conflict = AdbConflictDetector.detect(in: first)
+
+        if conflict.isDetected {
+            notes.append(L10n.t(
+                "Another adb server is in the way — restarting with the bundled adb",
+                "다른 adb 서버와 충돌 — 내장 adb로 서버를 다시 시작합니다"
+            ))
+            let killed = run(["kill-server"], timeout: 10)?.output ?? ""
+            notes.append("adb kill-server — \(Self.firstLine(killed))")
+            let second = startServer()
+            notes.append("adb start-server — \(Self.firstLine(second))")
+            let after = AdbConflictDetector.detect(in: second)
+            conflict = after
+            if !after.isDetected {
+                notes.append(L10n.t("adb cleaned up — connected again", "adb 충돌을 정리했습니다"))
+            }
+        }
+        return (notes, conflict)
+    }
+
+    /// 이 앱의 adb 가 아닌 adb 프로세스 (충돌 안내에 그대로 보여 준다).
+    func foreignAdbProcesses(excluding ourPaths: [String]) -> [String] {
+        let result = CommandRunner.run("/bin/ps", ["-Ao", "pid=,command="], timeout: 6)
+        return AdbConflictDetector.foreignProcesses(inPS: result.output, excluding: ourPaths)
+    }
+
+    func devices() -> [AdbDevice] {
+        guard let result = run(["devices", "-l"]) else { return [] }
+        return AdbDevicesParser.parse(result.output)
+    }
+
+    func mdnsServices() -> [MdnsService] {
+        guard let result = run(["mdns", "services"], timeout: 6) else { return [] }
+        return MdnsServiceParser.parse(result.output)
+    }
+
+    func pair(_ endpoint: Endpoint, code: String) -> PairingResult {
+        guard let result = run(["pair", endpoint.text, code], timeout: 40) else {
+            return .unknown(detail: L10n.t("adb not found", "adb를 찾지 못했습니다"))
+        }
+        return PairingResult.parse(exitCode: result.status, output: result.output)
+    }
+
+    @discardableResult
+    func connect(_ endpoint: Endpoint) -> String {
+        guard let result = run(["connect", endpoint.text], timeout: 12) else {
+            return L10n.t("adb not found", "adb를 찾지 못했습니다")
+        }
+        return result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    @discardableResult
+    func disconnect(_ identifier: String) -> String {
+        run(["disconnect", identifier], timeout: 8)?.output.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    /// 끊긴 채로 남은 무선 주소를 adb 목록에서 지운다. 로그에 남길 한 줄씩 돌려준다.
+    func prune(_ serials: [String]) -> [String] {
+        serials.map { identifier in
+            let output = disconnect(identifier)
+            return output.isEmpty
+                ? "adb disconnect \(identifier)"
+                : "adb disconnect \(identifier) — \(output)"
+        }
+    }
+
+    /// 무선 연결이 꼬였을 때(포트 변경·offline 잔존) 한 번에 되살린다.
+    /// 1) offline 무선 기기를 정리하고 2) mDNS 가 알려 준 새 포트로 다시 붙인다.
+    func recoverWireless(preferredSerial: String?) -> (device: AdbDevice?, notes: [String]) {
+        var notes: [String] = []
+        var list = devices()
+        var services = mdnsServices().filter { $0.isConnect }
+
+        let stale = DeviceRecovery.staleWirelessSerials(in: list)
+        if !stale.isEmpty {
+            notes.append(contentsOf: prune(stale))
+            notes.append(L10n.count(
+                stale.count,
+                one: "Removed 1 stale wireless device from the list",
+                many: "Removed \(stale.count) stale wireless devices from the list",
+                korean: "끊긴 무선 기기 \(stale.count)대를 목록에서 정리했습니다"
+            ))
+            list = devices()
+            services = mdnsServices().filter { $0.isConnect }
+        }
+
+        var targets = DeviceRecovery.connectTargets(devices: list, services: services)
+        if let preferredSerial,
+           let replacement = DeviceRecovery.replacement(for: preferredSerial, services: services),
+           !list.contains(where: { $0.id == replacement.text && $0.isUsable }),
+           !targets.contains(where: { $0.text == replacement.text }) {
+            targets.insert(replacement, at: 0)
+        }
+        if targets.isEmpty, let preferredSerial,
+           let endpoint = Endpoint.parse(preferredSerial),
+           !stale.contains(preferredSerial),     // 방금 지운 옛 주소를 다시 붙이지 않는다
+           !list.contains(where: { $0.id == preferredSerial }) {
+            // mDNS 광고가 없어도 마지막 주소로 한 번 시도한다.
+            targets.append(endpoint)
+        }
+
+        for endpoint in targets {
+            let output = connect(endpoint)
+            notes.append("adb connect \(endpoint.text) — \(output)")
+        }
+        if !targets.isEmpty {
+            // adb connect 직후에는 기기 상태가 바로 반영되지 않는다.
+            Thread.sleep(forTimeInterval: 0.5)
+            list = devices()
+        }
+        return (DeviceRecovery.bestDevice(in: list, preferredSerial: preferredSerial), notes)
+    }
+
+    func modelName(of identifier: String) -> String? {
+        guard let result = run(["-s", identifier, "shell", "getprop", "ro.product.model"], timeout: 8) else {
+            return nil
+        }
+        let value = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? nil : value
+    }
+
+    /// 폰에 화면이 꺼져 있으면 깨운다 (연결 직후 첫 입력이 먹히도록).
+    @discardableResult
+    func wake(identifier: String) -> String {
+        run(["-s", identifier, "shell", "input", "keyevent", "KEYCODE_WAKEUP"], timeout: 8)?.output ?? ""
+    }
+}

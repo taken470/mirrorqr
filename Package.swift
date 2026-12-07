@@ -2,26 +2,26 @@
 import PackageDescription
 
 let package = Package(
-    name: "DroidQR",
+    name: "MirrorQR",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "DroidQR", targets: ["DroidQR"]),
-        .library(name: "DroidQRCore", targets: ["DroidQRCore"])
+        .executable(name: "MirrorQR", targets: ["MirrorQR"]),
+        .library(name: "MirrorQRCore", targets: ["MirrorQRCore"])
     ],
     targets: [
         .target(
-            name: "DroidQRCore",
-            path: "Sources/DroidQRCore"
+            name: "MirrorQRCore",
+            path: "Sources/MirrorQRCore"
         ),
         .executableTarget(
-            name: "DroidQR",
-            dependencies: ["DroidQRCore"],
-            path: "Sources/DroidQR"
+            name: "MirrorQR",
+            dependencies: ["MirrorQRCore"],
+            path: "Sources/MirrorQR"
         ),
         .testTarget(
-            name: "DroidQRCoreTests",
-            dependencies: ["DroidQRCore"],
-            path: "Tests/DroidQRCoreTests"
+            name: "MirrorQRCoreTests",
+            dependencies: ["MirrorQRCore"],
+            path: "Tests/MirrorQRCoreTests"
         )
     ]
 )
