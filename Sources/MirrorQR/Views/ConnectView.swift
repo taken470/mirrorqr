@@ -21,7 +21,6 @@ struct ConnectView: View {
                             "맥 입력기가 한글 상태라 글자가 안 들어갈 수 있습니다"
                         ),
                         detail: model.inputSourceBannerText,
-                        symbol: "keyboard.badge.exclamationmark",
                         actionTitle: L10n.t("Check again", "다시 확인"),
                         action: { model.refreshInputSource() }
                     )
@@ -274,8 +273,8 @@ struct ConnectView: View {
                     TipLine(
                         symbol: "command",
                         text: L10n.t(
-                            "In the mirror window press Shift + Space to switch EN/KR",
-                            "미러링 창에서 Shift + Space 로 한/영 전환"
+                            "Shift + Space switches EN/KR",
+                            "Shift + Space 로 한/영 전환"
                         )
                     )
                     AlertNote(

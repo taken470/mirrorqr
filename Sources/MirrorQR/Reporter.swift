@@ -195,7 +195,7 @@ enum Reporter {
             model.section = .connect
             shoot(
                 "01-connect",
-                size: CGSize(width: 1000, height: 840),
+                size: CGSize(width: 1000, height: 1060),
                 into: folder,
                 view: AnyView(RootView(model: model).environment(\.snapshotRendering, true))
             )
@@ -243,7 +243,7 @@ enum Reporter {
             warningModel.section = .connect
             shoot(
                 "05-input-warning",
-                size: CGSize(width: 1000, height: 1000),
+                size: CGSize(width: 1000, height: 1060),
                 into: folder,
                 view: AnyView(RootView(model: warningModel).environment(\.snapshotRendering, true))
             )
@@ -257,7 +257,7 @@ enum Reporter {
             issueModel.section = .connect
             shoot(
                 "06-scrcpy-warnings",
-                size: CGSize(width: 1000, height: 1100),
+                size: CGSize(width: 1000, height: 1200),
                 into: folder,
                 view: AnyView(RootView(model: issueModel).environment(\.snapshotRendering, true))
             )
@@ -271,7 +271,7 @@ enum Reporter {
             conflictModel.section = .connect
             shoot(
                 "07-adb-conflict",
-                size: CGSize(width: 1000, height: 1000),
+                size: CGSize(width: 1000, height: 1060),
                 into: folder,
                 view: AnyView(RootView(model: conflictModel).environment(\.snapshotRendering, true))
             )
