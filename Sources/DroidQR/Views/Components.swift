@@ -194,6 +194,32 @@ struct CopyButton: View {
 
 // MARK: - 입력 · 안내 조각
 
+struct SwitchToggle: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.16)) { isOn.toggle() }
+        } label: {
+            ZStack(alignment: isOn ? .trailing : .leading) {
+                Capsule()
+                    .fill(isOn ? Theme.accent : Theme.switchOff)
+                    .frame(width: 34, height: 20)
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 16, height: 16)
+                    .padding(2)
+                    .shadow(color: Color.black.opacity(0.18), radius: 1.5, x: 0, y: 1)
+            }
+            .frame(width: 34, height: 20)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("설정 켜기/끄기")
+        .accessibilityValue(isOn ? "켜짐" : "꺼짐")
+    }
+}
+
 struct ToggleRow: View {
     let symbol: String
     let title: String
@@ -217,10 +243,7 @@ struct ToggleRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
-            Toggle("", isOn: $isOn)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.mini)
+            SwitchToggle(isOn: $isOn)
         }
     }
 }

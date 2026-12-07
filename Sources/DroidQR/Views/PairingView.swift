@@ -83,11 +83,17 @@ struct PairingView: View {
             }
             return nil
         }()
+        let finalDetail: String? = {
+            switch model.phase {
+            case .paired, .failed: return model.pairingNote
+            default: return nil
+            }
+        }()
         return [
             ("QR을 준비했어요", model.credentials.serviceName),
             ("폰이 QR을 읽기를 기다리는 중", waitingDetail),
             ("폰을 찾았어요", address.map { "\($0) · mDNS \(max(model.discoveredPairs.count, 1))개 감지" }),
-            ("페어링 완료", model.pairingNote)
+            ("페어링 완료", finalDetail)
         ]
     }
 
@@ -174,9 +180,9 @@ struct PairingView: View {
                         .font(Theme.heading(13.5))
                         .foregroundColor(Theme.ink)
                     Spacer()
-                    if model.phase.isBusy {
-                        ProgressView().controlSize(.small)
-                    }
+                    Text(model.phase.isBusy ? "자동 감시 중" : "대기")
+                        .font(Theme.caption(10))
+                        .foregroundColor(Theme.faint)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(stageTitles.indices), id: \.self) { index in

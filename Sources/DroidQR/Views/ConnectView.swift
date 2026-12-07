@@ -17,12 +17,14 @@ struct ConnectView: View {
                     installBanner
                 }
                 HStack(alignment: .top, spacing: 15) {
-                    heroCard
+                    VStack(spacing: 15) {
+                        heroCard
+                        commandCard
+                    }
                     optionsCard
                         .frame(width: 284)
                 }
                 devicesCard
-                commandCard
             }
             .padding(.horizontal, 24)
             .padding(.top, 22)
@@ -133,7 +135,7 @@ struct ConnectView: View {
                                 symbol: device.isWireless ? "wifi" : "link",
                                 tint: Theme.accent
                             )
-                            MiniChip(text: device.id, symbol: "number")
+                            MiniChip(text: device.id)
                             if device.isUnauthorized {
                                 MiniChip(text: "승인 필요", symbol: "exclamationmark.triangle.fill", tint: Theme.warning)
                             }

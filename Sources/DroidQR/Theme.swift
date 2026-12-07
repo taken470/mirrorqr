@@ -39,6 +39,10 @@ enum Theme {
         light: NSColor(white: 0, alpha: 0.07),
         dark: NSColor(white: 1, alpha: 0.10)
     ))
+    static let switchOff = Color(nsColor: .droidAdaptive(
+        light: NSColor(white: 0.78, alpha: 1),
+        dark: NSColor(white: 0.32, alpha: 1)
+    ))
     static let ink = Color(nsColor: .labelColor)
     static let subink = Color(nsColor: .secondaryLabelColor)
     static let faint = Color(nsColor: .tertiaryLabelColor)

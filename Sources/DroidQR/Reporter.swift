@@ -27,7 +27,6 @@ enum Snapshot {
                 results.append(StrategyResult(name: item.0, image: item.1, colors: distinctColorCount(item.1)))
             }
         }
-
         for result in results {
             print("INFO 렌더 \(result.name) · 고유색 \(result.colors)")
         }
@@ -50,7 +49,6 @@ enum Snapshot {
     private static func viaHostingView(_ view: AnyView, size: CGSize, scale: CGFloat = 2) -> [(String, NSImage)]? {
         let hosting = NSHostingView(rootView: view)
         hosting.frame = NSRect(origin: .zero, size: size)
-        hosting.wantsLayer = true
 
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
@@ -93,23 +91,6 @@ enum Snapshot {
         let cached = NSImage(size: size)
         cached.addRepresentation(rep)
         results.append(("NSHostingView", cached))
-
-        if let layer = hosting.layer,
-           let context = CGContext(
-               data: nil,
-               width: Int(size.width * scale),
-               height: Int(size.height * scale),
-               bitsPerComponent: 8,
-               bytesPerRow: 0,
-               space: CGColorSpaceCreateDeviceRGB(),
-               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-           ) {
-            context.scaleBy(x: scale, y: scale)
-            layer.render(in: context)
-            if let cgImage = context.makeImage() {
-                results.append(("layer", NSImage(cgImage: cgImage, size: size)))
-            }
-        }
 
         window.orderOut(nil)
         window.contentView = nil
