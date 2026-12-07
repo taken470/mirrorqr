@@ -65,7 +65,7 @@ final class Updater {
         }
     }
 
-    private enum CheckFailure {
+    private enum CheckFailure: Error {
         /// 404 · 비공개 저장소 · 공개 릴리스 전 — 새 버전이 없거나 피드를 아직 읽을 수 없다.
         case unavailable
         /// 인터넷 문제.
