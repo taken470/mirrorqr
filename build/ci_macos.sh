@@ -169,11 +169,10 @@ else
 fi
 chmod +x "$TOOLS/scrcpy" "$TOOLS"/scrcpy-* 2>/dev/null || true
 
+ARCH_FILES=("$TOOLS/adb" "$TOOLS/scrcpy" "$TOOLS/scrcpy-arm64" "$TOOLS/scrcpy-x86_64")
+
 echo "--- 아키텍처"
-for f in "$TOOLS/adb" "$TOOLS"/scrcpy; do
-  printf '%s: ' "$(basename "$f")"; lipo -archs "$f"
-done
-for f in "$TOOLS"/scrcpy-*; do
+for f in "${ARCH_FILES[@]}"; do
   if [ -f "$f" ]; then printf '%s: ' "$(basename "$f")"; lipo -archs "$f"; fi
 done
 echo "--- 크기"
@@ -183,7 +182,7 @@ echo "::endgroup::"
 
 echo "::group::의존성 검증 (외부 경로 0건)"
 {
-  for f in "$TOOLS/adb" "$TOOLS"/scrcpy "$TOOLS"/scrcpy-*; do
+  for f in "${ARCH_FILES[@]}"; do
     [ -f "$f" ] || continue
     echo "## $(basename "$f")"
     otool -L "$f"
@@ -207,13 +206,13 @@ fi
 echo "::endgroup::"
 
 echo "::group::서명 (ad-hoc) · 구조 점검"
-for f in "$TOOLS/adb" "$TOOLS"/scrcpy "$TOOLS"/scrcpy-*; do
+for f in "${ARCH_FILES[@]}"; do
   if [ -f "$f" ]; then codesign --force --sign - --timestamp=none "$f"; fi
 done
 codesign --force --deep --sign - --timestamp=none "$APP"
 codesign --verify --strict --verbose=2 "$APP"
 codesign -dv --verbose=4 "$APP" 2>&1 | sed -n '1,10p'
-for f in "$TOOLS/adb" "$TOOLS"/scrcpy; do
+for f in "$TOOLS/adb" "$TOOLS/scrcpy"; do
   codesign --verify --strict --verbose=2 "$f" 2>&1 | tail -1
 done
 plutil -p "$APP/Contents/Info.plist" > "$DIST/info-plist.txt"
