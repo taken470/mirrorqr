@@ -14,6 +14,12 @@
 다음부터: 연결 → 미러링 시작  (scrcpy --keyboard=uhid)
 ```
 
+## 설치
+
+1. `DroidQR-v1.0.0.dmg` 를 열고 `DroidQR.app` 을 「응용 프로그램」으로 옮깁니다.
+2. ad-hoc 서명이라 처음 열 때 Gatekeeper 가 한 번 묻습니다 — 오른쪽 클릭 → 「열기」.
+3. `brew install scrcpy android-platform-tools` (앱 안 「처음 설정」에서 복사/터미널 설치 가능)
+
 ## 왜 QR인가
 
 Android 11+ 의 무선 디버깅은 처음 한 번 페어링이 필요하고, 그 페어링 화면에는
