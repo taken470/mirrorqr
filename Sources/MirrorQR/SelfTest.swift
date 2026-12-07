@@ -96,28 +96,29 @@ enum SelfTest {
         let uhid = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: true, stayAwake: true, keyboardMode: .uhid)
         check(
             uhid.arguments(serial: "192.168.0.126:45337") == [
-                "--keyboard=uhid", "--max-size=1280", "--video-bit-rate=16M",
+                "--keyboard=uhid", "--video-bit-rate=16M",
                 "--render-driver=opengl",
                 "--always-on-top", "--stay-awake", "--serial=192.168.0.126:45337"
             ],
             "scrcpy 인자 (UHID)"
         )
         check(uhid.arguments().contains("--render-driver=opengl"), "작은 창 — OpenGL 렌더러")
+        check(!uhid.arguments().contains { $0.hasPrefix("--max-size") }, "작은 창 — 원본 해상도 유지")
         check(!uhid.arguments().contains("--no-mipmaps"), "미프맵은 끄지 않는다")
         let sdk = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: false, stayAwake: false, keyboardMode: .sdk)
         check(
             sdk.arguments() == [
-                "--keyboard=sdk", "--max-size=1280", "--video-bit-rate=16M",
+                "--keyboard=sdk", "--video-bit-rate=16M",
                 "--render-driver=opengl", "--turn-screen-off"
             ],
             "scrcpy 인자 (SDK)"
         )
-        let nativeResolution = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: false, stayAwake: false, crispSmallWindow: false)
+        let defaults = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: false, stayAwake: false, crispSmallWindow: false)
         check(
-            nativeResolution.arguments() == ["--keyboard=uhid"],
-            "원본 해상도 (선명한 작은 창 끔)"
+            defaults.arguments() == ["--keyboard=uhid"],
+            "선명한 작은 창 끔 — scrcpy 기본값"
         )
-        check(!nativeResolution.arguments().contains("--render-driver=opengl"), "원본 해상도면 렌더러 지정 없음")
+        check(!defaults.arguments().contains("--render-driver=opengl"), "끄면 렌더러 지정 없음")
         check(uhid.summary().contains("UHID"), "옵션 요약 UHID")
         check(sdk.summary().contains("SDK"), "옵션 요약 SDK")
 
@@ -297,24 +298,24 @@ enum SelfTest {
         // 앱 안 업데이트 — control.json 파싱 · 버전 비교 · sha256 검증 · 메뉴
         let controlJSON = """
         {
-          "version": "1.2.2",
-          "build": "6",
-          "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
+          "version": "1.2.3",
+          "build": "7",
+          "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.3/MirrorQR-v1.2.3.zip",
           "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
           "notes": "앱 안에서 바로 업데이트",
-          "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.2"
+          "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.3"
         }
         """
         let feed = try? UpdateFeed(data: Data(controlJSON.utf8))
-        check(feed?.version == "1.2.2", "control.json 파싱 — 버전")
-        check(feed?.build == "6", "control.json 파싱 — 빌드")
+        check(feed?.version == "1.2.3", "control.json 파싱 — 버전")
+        check(feed?.build == "7", "control.json 파싱 — 빌드")
         check(feed?.isUsable == true, "control.json 검사 통과")
-        check(feed?.zip?.lastPathComponent == "MirrorQR-v1.2.2.zip", "control.json 다운로드 주소")
-        check(feed?.release?.lastPathComponent == "v1.2.2", "control.json 릴리스 주소")
-        check((try? UpdateFeed(data: Data("{\"version\":\"1.2.2\"}".utf8))) == nil, "control.json 필수 항목 거부")
-        check(feed?.isNewer(than: RunningVersion(version: "1.2.1", build: "5")) == true, "새 버전 판별")
-        check(feed?.isNewer(than: RunningVersion(version: "1.2.2", build: "6")) == false, "같은 버전은 새 버전 아님")
-        check(feed?.isNewer(than: RunningVersion(version: "1.2.2", build: "5")) == true, "빌드 번호가 크면 새 버전")
+        check(feed?.zip?.lastPathComponent == "MirrorQR-v1.2.3.zip", "control.json 다운로드 주소")
+        check(feed?.release?.lastPathComponent == "v1.2.3", "control.json 릴리스 주소")
+        check((try? UpdateFeed(data: Data("{\"version\":\"1.2.3\"}".utf8))) == nil, "control.json 필수 항목 거부")
+        check(feed?.isNewer(than: RunningVersion(version: "1.2.2", build: "6")) == true, "새 버전 판별")
+        check(feed?.isNewer(than: RunningVersion(version: "1.2.3", build: "7")) == false, "같은 버전은 새 버전 아님")
+        check(feed?.isNewer(than: RunningVersion(version: "1.2.3", build: "6")) == true, "빌드 번호가 크면 새 버전")
         check(UpdateVersion.isNewer("1.10.0", than: "1.9.9"), "버전 비교 — 자릿수")
         check(UpdateChannel.controlURL.hasSuffix("taken470/mirrorqr/main/control.json"), "업데이트 피드 주소")
 

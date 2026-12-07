@@ -15,7 +15,6 @@ final class ConfigTests: XCTestCase {
             options.arguments(serial: "192.168.0.42:37123"),
             [
                 "--keyboard=uhid",
-                "--max-size=1280",
                 "--video-bit-rate=16M",
                 "--render-driver=opengl",
                 "--always-on-top",
@@ -27,7 +26,7 @@ final class ConfigTests: XCTestCase {
         let bare = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: false, stayAwake: false)
         XCTAssertEqual(
             bare.arguments(),
-            ["--keyboard=uhid", "--max-size=1280", "--video-bit-rate=16M", "--render-driver=opengl"]
+            ["--keyboard=uhid", "--video-bit-rate=16M", "--render-driver=opengl"]
         )
 
         let all = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: true, stayAwake: true)
@@ -35,7 +34,6 @@ final class ConfigTests: XCTestCase {
             all.arguments(),
             [
                 "--keyboard=uhid",
-                "--max-size=1280",
                 "--video-bit-rate=16M",
                 "--render-driver=opengl",
                 "--turn-screen-off",
@@ -51,7 +49,9 @@ final class ConfigTests: XCTestCase {
         // 기본은 켜짐 — 창을 줄여도 글자가 또렷하다.
         XCTAssertTrue(ScrcpyOptions().crispSmallWindow)
         let crisp = ScrcpyOptions(crispSmallWindow: true).arguments()
-        XCTAssertTrue(crisp.contains("--max-size=1280"))
+        // 해상도를 줄이면(예: --max-size=1280) 세로가 긴 폰이 가로 576px 로 반 토막 나 글자가 뭉개진다.
+        // 폰 원본 해상도를 그대로 받는다.
+        XCTAssertFalse(crisp.contains { $0.hasPrefix("--max-size") })
         XCTAssertTrue(crisp.contains("--video-bit-rate=16M"))
         // macOS 기본 렌더러(metal)는 작은 창에서 글자 가로획을 빠뜨린다 — OpenGL 로 바꾼다.
         XCTAssertTrue(crisp.contains("--render-driver=opengl"))

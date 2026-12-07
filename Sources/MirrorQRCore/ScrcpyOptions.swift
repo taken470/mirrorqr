@@ -58,8 +58,8 @@ public struct ScrcpyOptions: Equatable {
     public var alwaysOnTop: Bool
     public var stayAwake: Bool
     public var keyboardMode: KeyboardMode
-    /// 창을 작게 줄여 써도 글자가 자글자글해지지 않게 한다 (1280p · 16M · OpenGL).
-    /// 폰 원본 해상도를 그대로 쓰고 싶으면 끈다.
+    /// 창을 작게 줄여 써도 글자가 자글자글해지지 않게 한다 (원본 해상도 · 16M · OpenGL).
+    /// 폰 원본 해상도를 16Mbps 로 받고 OpenGL 밉맵 축소 보정을 쓴다. 끄면 scrcpy 기본값으로 돌아간다.
     public var crispSmallWindow: Bool
 
     public init(
@@ -79,7 +79,8 @@ public struct ScrcpyOptions: Equatable {
     public func arguments(serial: String? = nil) -> [String] {
         var arguments = ["--keyboard=\(keyboardMode.flagValue)"]
         if crispSmallWindow {
-            arguments.append("--max-size=1280")
+            // 해상도를 줄이지 않는다 — 폰 원본 해상도 그대로 받아야 작은 창에서도 한글 획이 살아 있다.
+            // (`--max-size` 를 넣으면 2712px 세로 폰이 가로 576px 로 반 토막 나 글자가 뭉개진다.)
             arguments.append("--video-bit-rate=16M")
             // macOS 의 기본 렌더러(metal)는 SDL3 에서 트라이리니어·미프맵 축소 필터링을 하지 못해
             // 창을 작게 줄이면 글자 가로획이 빠지고 깨진다 (Genymobile/scrcpy#40, PR #3895).

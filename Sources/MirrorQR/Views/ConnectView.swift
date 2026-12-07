@@ -330,10 +330,13 @@ struct ConnectView: View {
 
                 ToggleRow(
                     symbol: "textformat.size",
-                    title: L10n.t("Sharp text in small window", "작은 창 글자 선명하게"),
+                    title: L10n.t(
+                        "Crisp small window (Native res · OpenGL)",
+                        "선명한 작은 창 (원본 해상도·OpenGL)"
+                    ),
                     caption: L10n.t(
-                        "1280p · 16M so text stays sharp when the window is small",
-                        "창을 줄여 써도 글자가 또렷하게 (1280p · 16M)"
+                        "Native resolution · 16 Mbps · OpenGL filtering keeps text sharp when the window is small",
+                        "원본 해상도 · 16Mbps · OpenGL 보정으로 창을 줄여도 글자가 또렷하게"
                     ),
                     isOn: $model.options.crispSmallWindow
                 )

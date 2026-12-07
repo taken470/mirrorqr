@@ -62,9 +62,11 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
 - **Drag & Drop File Transfer to Phone (`Download`)** — drop files anywhere on the Connect
   window (or use *Send File*) and they are pushed with `adb push` to `/sdcard/Download`, then
   media-scanned so photos, videos and music show up in Gallery · Files right away.
-- **Sharp text in small window** — `--max-size=1280 --video-bit-rate=16M --render-driver=opengl`
-  by default, so a small mirror window keeps legible text instead of a blurry downscale
-  (toggle it off for 1:1 native resolution).
+- **Crisp small window (native res · OpenGL)** — `--video-bit-rate=16M --render-driver=opengl`
+  by default: the phone's native resolution is streamed at 16 Mbps without downscaling, and
+  OpenGL mipmap filtering keeps Hangul strokes intact when the window is small. (The default
+  macOS metal renderer cannot filter on downscale and drops horizontal strokes, so OpenGL is
+  used. Toggle it off to return to scrcpy defaults — 8 Mbps, metal.)
 - **Port-change recovery** — stale `offline` wireless devices are pruned and reconnected on the
   new mDNS port automatically.
 - **In-app updates** — **MirrorQR → Check for Updates… (⌘U)**, or the same button at the bottom of
@@ -78,7 +80,7 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
 
 ## Install
 
-1. Download `MirrorQR-v1.2.2.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
+1. Download `MirrorQR-v1.2.3.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
 2. The app is ad-hoc signed, so Gatekeeper asks once: **right-click the app → Open**.
    If it is still blocked:
    ```bash

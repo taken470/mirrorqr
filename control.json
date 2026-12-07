@@ -1,8 +1,8 @@
 {
-  "version": "1.2.2",
-  "build": "6",
-  "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
+  "version": "1.2.3",
+  "build": "7",
+  "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.3/MirrorQR-v1.2.3.zip",
   "sha256": "e968d6e4524e6ea2dc3dec1e862ff94ac7d69ccb73e4e13ddcb30c9985b57f9d",
-  "notes": "MirrorQR v1.2.2 — 앱 안에서 바로 업데이트\n· 메뉴(MirrorQR → 업데이트 확인…, ⌘U)와 사이드바 아래에 「업데이트 확인…」 추가\n· 새 버전이 있으면 내려받아 sha256 으로 검증한 뒤 스스로 앱을 바꾸고 다시 열립니다\n· 실행할 때 하루 한 번, 조용히 새 버전을 살펴봅니다\n· 앱 메뉴·편집 메뉴를 갖춰 주소 입력칸의 ⌘C·⌘V 가 동작합니다",
-  "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.2"
+  "notes": "MirrorQR v1.2.3 — 미러링 화질 수정\n· 작은 창에서도 폰 원본 해상도를 그대로 받습니다 (--max-size 제거)\n· 16Mbps 고비트레이트 + OpenGL 밉맵 축소 보정으로 한글 작은 글자 획이 끊기지 않습니다\n· 설정 문구·README·자가진단을 새 동작에 맞게 정리했습니다",
+  "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.3"
 }
