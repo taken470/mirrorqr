@@ -42,14 +42,21 @@ public enum BundledTools {
         #endif
     }
 
-    /// `tools/` 안에서 도구를 찾을 후보 경로. 아키텍처별 파일 → 공통 파일 순서.
+    /// `tools/` 안에서 도구를 찾을 후보 경로.
+    ///
+    /// - adb: 공식 배포본이 인텔·애플 실리콘 겸용 fat 바이너리라 이름 그대로가 1순위.
+    /// - scrcpy: lipo 로 합치지 못한 빌드에서는 아키텍처별 파일을 먼저 본다
+    ///   (합친 빌드에서는 이름 그대로 하나뿐이라 그 파일을 쓴다).
     public static func candidates(named name: String, in directory: String) -> [String] {
-        var result: [String] = []
+        let plain = "\(directory)/\(name)"
+        var archSpecific: [String] = []
         for suffix in hostArchSuffixes {
-            result.append("\(directory)/\(name)-\(suffix)")
+            archSpecific.append("\(directory)/\(name)-\(suffix)")
         }
-        result.append("\(directory)/\(name)")
-        return result
+        if name == adbName {
+            return [plain] + archSpecific
+        }
+        return archSpecific + [plain]
     }
 
     /// `scrcpy-server` 는 모든 아키텍처가 같은 파일을 쓴다.

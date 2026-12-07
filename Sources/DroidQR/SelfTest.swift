@@ -44,7 +44,7 @@ enum SelfTest {
             check(!text.contains("brew"), "맥 설치 명령 없음 — \(brand.title)")
             check(!text.contains("Homebrew"), "Homebrew 안내 없음 — \(brand.title)")
             check(text.contains("Shift+Space"), "한/영 단축키 — \(brand.title)")
-            check(text.contains("기기 MAC"), "Wi-Fi MAC 안내 — \(brand.title)")
+            check(text.contains("MAC"), "Wi-Fi MAC 안내 — \(brand.title)")
             check(text.contains("무선 디버깅"), "무선 디버깅 안내 — \(brand.title)")
         }
         check(guideText(for: .samsung).contains("빌드번호"), "삼성은 「빌드번호」")

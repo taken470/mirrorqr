@@ -22,7 +22,7 @@ final class BundledToolsTests: XCTestCase {
         let directory = "/Applications/DroidQR.app/Contents/Resources/tools"
         let adb = BundledTools.candidates(named: "adb", in: directory)
         let scrcpy = BundledTools.candidates(named: "scrcpy", in: directory)
-        XCTAssertEqual(adb.last, "\(directory)/adb")
+        XCTAssertEqual(adb.first, "\(directory)/adb", "adb 는 겸용 fat 이라 이름 그대로가 1순위")
         XCTAssertEqual(scrcpy.last, "\(directory)/scrcpy")
         #if arch(arm64)
         XCTAssertEqual(scrcpy.first, "\(directory)/scrcpy-arm64")
