@@ -181,10 +181,10 @@ enum Reporter {
         model.section = .guide
         model.selectBrand(.samsung)
         shoot("03-guide", size: CGSize(width: 1000, height: 760), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
-        shoot("03b-guide-full-samsung", size: CGSize(width: 1000, height: 2300), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
+        shoot("03b-guide-full-samsung", size: CGSize(width: 1000, height: 2420), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         model.selectBrand(.xiaomi)
-        shoot("03c-guide-full-xiaomi", size: CGSize(width: 1000, height: 2300), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
+        shoot("03c-guide-full-xiaomi", size: CGSize(width: 1000, height: 2420), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         if let qr = model.qrImage, let data = Snapshot.pngData(qr) {
             try? data.write(to: url.appendingPathComponent("04-qr.png"))

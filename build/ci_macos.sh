@@ -246,6 +246,17 @@ MOVED="$MOVE_DIR/테스트 폴더/$APP_NAME.app"
 grep -q "SELFTEST OK" "$DIST/selftest-moved.txt" || { echo "다른 위치 자체 점검 실패"; exit 1; }
 grep -E "번들 adb —|번들 scrcpy —|번들 scrcpy-server —" "$DIST/selftest-moved.txt" | tee -a "$DIST/tools.txt" || true
 echo "다른 위치에서도 내장 도구를 찾았습니다"
+
+# Homebrew 가 없는 깨끗한 맥을 흉내 낸다 (PATH 최소화 + 환경 비우기).
+env -i HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" PATH="/usr/bin:/bin" "$MOVED/Contents/MacOS/$APP_NAME" --selftest > "$DIST/selftest-clean.txt" 2>&1 || {
+  tail -30 "$DIST/selftest-clean.txt"; echo "깨끗한 PATH 실행 점검 실패"; exit 1;
+}
+grep -q "SELFTEST OK" "$DIST/selftest-clean.txt" || { echo "깨끗한 PATH 자체 점검 실패"; exit 1; }
+if grep -E "INFO (adb|scrcpy) — " "$DIST/selftest-clean.txt" | grep -v "Contents/Resources/tools" ; then
+  echo "깨끗한 PATH 에서 시스템 도구로 새어 나갔습니다"; exit 1
+fi
+grep -E "INFO (adb|scrcpy) — " "$DIST/selftest-clean.txt" | tee -a "$DIST/tools.txt"
+echo "깨끗한 PATH 에서도 내장 도구만 사용했습니다"
 rm -rf "$MOVE_DIR"
 echo "::endgroup::"
 

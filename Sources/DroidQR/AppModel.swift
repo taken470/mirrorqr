@@ -366,7 +366,7 @@ final class AppModel: ObservableObject {
 
     private func launchScrcpy(scrcpy: String, adbPath: String?, serial: String, options: ScrcpyOptions) {
         let arguments = options.arguments(serial: serial)
-        commandPreview = ShellQuote.join(executable: scrcpy, arguments: arguments)
+        commandPreview = ShellQuote.join(executable: scrcpyDisplayName, arguments: arguments)
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: scrcpy)
@@ -678,8 +678,13 @@ final class AppModel: ObservableObject {
         deviceBrand = DeviceBrand(rawValue: defaults.string(forKey: Keys.brand) ?? "") ?? .other
     }
 
+    /// 화면에 보여 줄 scrcpy 이름. 앱에 들어 있는 도구면 긴 경로 대신 `scrcpy` 로 적는다.
+    private var scrcpyDisplayName: String {
+        tools.usesBundledTools ? "scrcpy" : (tools.scrcpyPath ?? "scrcpy")
+    }
+
     func updateCommandPreview() {
-        commandPreview = options.commandLine(executable: tools.scrcpyPath ?? "scrcpy", serial: currentDevice?.id)
+        commandPreview = options.commandLine(executable: scrcpyDisplayName, serial: currentDevice?.id)
     }
 
     private func startPolling() {
