@@ -31,6 +31,21 @@ public enum FileTransfer {
         return fallback == "." || fallback == ".." ? "file" : fallback
     }
 
+    /// 사람이 읽는 파일 크기 문구 (`845 B`, `1.5 KB`, `12.0 MB`).
+    /// 1024 로 나누고, 10 미만이면 소수 한 자리, 그 이상은 정수로 적는다.
+    public static func byteText(_ bytes: Int64) -> String {
+        let units = ["B", "KB", "MB", "GB", "TB"]
+        var value = Double(max(bytes, 0))
+        var index = 0
+        while value >= 1024, index < units.count - 1 {
+            value /= 1024
+            index += 1
+        }
+        if index == 0 { return "\(Int(value)) B" }
+        let text = value < 10 ? String(format: "%.1f", value) : String(format: "%.0f", value)
+        return "\(text) \(units[index])"
+    }
+
     /// `adb push` 가 받을 폰 안 경로.
     public static func remotePath(for fileName: String) -> String {
         "\(remoteDirectory)/\(sanitize(fileName))"

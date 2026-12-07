@@ -2,8 +2,8 @@ import Foundation
 
 /// 앱·번들 정보의 단일 출처. build/ci_macos.sh 가 이 파일에서 값을 읽는다.
 public enum MirrorQRVersion {
-    public static let version = "1.2.4"
-    public static let build = "8"
+    public static let version = "1.2.5"
+    public static let build = "9"
     public static let bundleIdentifier = "kr.yeonhwa.mirrorqr"
     public static let appName = "MirrorQR"
     public static let displayName = "MirrorQR"

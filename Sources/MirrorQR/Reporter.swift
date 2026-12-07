@@ -203,9 +203,29 @@ enum Reporter {
             model.section = .pairing
             shoot(
                 "02-pairing",
-                size: CGSize(width: 1000, height: 760),
+                size: CGSize(width: 1000, height: 900),
                 into: folder,
                 view: AnyView(RootView(model: model).environment(\.snapshotRendering, true))
+            )
+
+            // 08 — 드롭존에서 파일을 보내는 중인 모습 (파일명·순번·진행률·저장 경로)
+            let transferModel = AppModel(preview: true)
+            var transferProgress = TransferProgress.make(files: [
+                (name: "IMG_20261208_091512.jpg", byteSize: 4_812_004),
+                (name: "clip_gimpo_4k.mp4", byteSize: 48_120_400),
+                (name: "여권사진_보정본.png", byteSize: 2_204_112),
+                (name: "계약서_12월.pdf", byteSize: 214_552)
+            ])
+            transferProgress.markSending(0)
+            transferProgress.markSent(0)
+            transferProgress.markSending(1)
+            transferModel.previewTransfer(transferProgress)
+            transferModel.section = .connect
+            shoot(
+                "08-transfer",
+                size: CGSize(width: 1000, height: 1060),
+                into: folder,
+                view: AnyView(RootView(model: transferModel).environment(\.snapshotRendering, true))
             )
 
             model.section = .guide

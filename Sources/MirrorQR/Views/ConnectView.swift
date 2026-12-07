@@ -41,12 +41,14 @@ struct ConnectView: View {
                     VStack(spacing: 15) {
                         heroCard
                         commandCard
+                        // 화면 가운데 빈 자리를 채우는 큰 드롭존 (스크롤 안에서는 300pt, 넓으면 최대 420pt)
+                        fileDropZone
+                            .frame(minHeight: 240, idealHeight: 300, maxHeight: 420)
                     }
                     optionsCard
                         .frame(width: 292)
                 }
                 devicesCard
-                fileDropCard
                 if !model.scrcpyHighlights.isEmpty {
                     ScrcpyIssuesCard(
                         entries: model.scrcpyHighlights,
@@ -357,6 +359,13 @@ struct ConnectView: View {
                     caption: L10n.t("Phone stays black, Mac shows it", "폰은 검게, 맥에는 그대로"),
                     isOn: $model.options.turnScreenOff
                 )
+                .help(Guidance.screenOffBody)
+                if model.options.turnScreenOff {
+                    TurnScreenOffNote(
+                        stayAwake: model.options.stayAwake,
+                        onEnableStayAwake: { model.options.stayAwake = true }
+                    )
+                }
                 divider
                 ToggleRow(
                     symbol: "pin.fill",
@@ -434,21 +443,14 @@ struct ConnectView: View {
         }
     }
 
-    private var fileDropCard: some View {
-        FileDropCard(
-            isEnabled: model.currentDevice?.isUsable == true && !model.isTransferring,
-            isTransferring: model.isTransferring,
-            status: model.transferStatus,
-            title: L10n.t(
-                "Drop files here or click to send to phone (Download)",
-                "여기에 파일을 끌어다 놓거나 클릭해 폰(Download)으로 보내기"
-            ),
-            detail: L10n.t(
-                "Files are copied to /sdcard/Download and appear in Gallery · Files right away. (Photos, videos, music)",
-                "파일은 /sdcard/Download 로 복사되고 갤러리·파일 앱에 바로 보입니다. (사진·영상·음악)"
-            ),
+    private var fileDropZone: some View {
+        FileDropZone(
+            deviceName: model.currentDevice?.displayName,
+            isEnabled: model.currentDevice?.isUsable == true,
+            transfer: model.transfer,
             onPick: { model.pickFilesToSend() },
-            onDrop: { urls in model.sendFiles(urls) }
+            onDrop: { urls in model.sendFiles(urls) },
+            onClear: { model.clearTransfer() }
         )
     }
 

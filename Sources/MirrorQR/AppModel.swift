@@ -2,50 +2,6 @@ import AppKit
 import Combine
 import MirrorQRCore
 
-enum AppSection: String, CaseIterable, Identifiable {
-    case connect
-    case pairing
-    case guide
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .connect: return L10n.t("Connect", "연결")
-        case .pairing: return L10n.t("QR Pairing", "QR 페어링")
-        case .guide: return L10n.t("First setup", "처음 설정")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .connect: return "rectangle.on.rectangle"
-        case .pairing: return "qrcode"
-        case .guide: return "list.number"
-        }
-    }
-
-    var subtitle: String {
-        switch self {
-        case .connect:
-            return L10n.t(
-                "Show the phone on your Mac and type with the Mac keyboard.",
-                "폰 화면을 맥에 띄우고 키보드로 조작합니다."
-            )
-        case .pairing:
-            return L10n.t(
-                "Pair wireless debugging with a single QR code.",
-                "QR 한 장으로 무선 디버깅을 연결합니다."
-            )
-        case .guide:
-            return L10n.t(
-                "Every tap you need on the phone, numbered in order.",
-                "폰에서 눌러야 할 곳을 번호 순서로 정리했습니다."
-            )
-        }
-    }
-}
-
 enum MirrorState: Equatable {
     case idle
     case scanning
@@ -134,6 +90,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var isTransferring = false
     /// 파일 전송 상태 한 줄 (진행·실패 안내).
     @Published private(set) var transferStatus: String?
+    /// 지금 보내는 파일들의 진행 상황 — 드롭존 카드 안에서 보여 준다.
+    @Published private(set) var transfer: TransferProgress?
+    /// 한 번이라도 QR 페어링에 성공했는지 — 사이드바 순서·첫 실행 안내에 쓴다.
+    @Published private(set) var hasPairedBefore = false
+    /// 한 번이라도 폰이 연결됐는지 (USB 만 쓴 경우에도 사이드바 순서를 바꾼다).
+    @Published private(set) var hasConnectedBefore = false
 
     private let defaults = UserDefaults.standard
     private var deviceTimer: Timer?
@@ -165,6 +127,7 @@ final class AppModel: ObservableObject {
         static let autoASCIIInput = SettingsMigration.prefix + "autoASCIIInput"
         static let lastDevice = SettingsMigration.prefix + "lastDevice"
         static let didPair = SettingsMigration.prefix + "hasPairedBefore"
+        static let didConnect = SettingsMigration.prefix + "hasConnectedBefore"
         static let brand = SettingsMigration.prefix + "deviceBrand"
         static let brandChosen = SettingsMigration.prefix + "deviceBrandChosen"
         static let hevcUnsupportedSerials = SettingsMigration.prefix + "hevcUnsupportedSerials"
@@ -181,6 +144,8 @@ final class AppModel: ObservableObject {
             updateCommandPreview()
             inputSource = InputSourceMonitor.current()
         }
+        // 첫 실행이면 「처음 설정」부터 연다 — 사이드바 순서와 같은 규칙이다.
+        section = isSetupComplete ? .connect : .guide
         wireInputGuard()
     }
 
@@ -238,7 +203,12 @@ final class AppModel: ObservableObject {
 
     var adbLabel: String { tools.adbLocationLabel }
     var scrcpyLabel: String { tools.scrcpyLocationLabel }
-    var hasPairedBefore: Bool { defaults.bool(forKey: Keys.didPair) }
+
+    /// 처음 설정을 마친 상태 — 페어링에 성공했거나 폰이 한 번이라도 연결됐다.
+    var isSetupComplete: Bool { hasPairedBefore || hasConnectedBefore }
+
+    /// 사이드바에 세울 순서 (첫 실행이면 「처음 설정」 부터, 이미 써 봤으면 「연결」부터).
+    var sectionOrder: [AppSection] { AppSection.order(hasDeviceHistory: isSetupComplete) }
 
     // MARK: - 기종
 
@@ -359,6 +329,7 @@ final class AppModel: ObservableObject {
                     self.foreignAdbProcesses = foundForeign
                 }
                 self.reconcileSelection()
+                self.noteConnectedDevice(foundDevices)
                 self.refreshInputSource()
                 if case .scanning = self.mirrorState {
                     self.mirrorState = foundDevices.isEmpty ? .idle : .ready
@@ -385,6 +356,13 @@ final class AppModel: ObservableObject {
                 }
             }
         }
+    }
+
+    /// 폰이 한 번이라도 연결됐다면 기록해 둔다 — 사이드바가 「연결」부터 시작하도록.
+    private func noteConnectedDevice(_ list: [AdbDevice]) {
+        guard !hasConnectedBefore, list.contains(where: { $0.isUsable }) else { return }
+        hasConnectedBefore = true
+        defaults.set(true, forKey: Keys.didConnect)
     }
 
     private func reconcileSelection() {
@@ -909,6 +887,7 @@ final class AppModel: ObservableObject {
                 "페어링되었습니다. 이제 폰을 연결합니다…"
             )
             defaults.set(true, forKey: Keys.didPair)
+            hasPairedBefore = true
             appendLog(L10n.t("Paired — \(endpoint.text)", "페어링 완료 — \(endpoint.text)"))
             stopPairingBrowsers()
             showToast(L10n.t("Paired", "페어링 완료"))
@@ -1075,13 +1054,17 @@ final class AppModel: ObservableObject {
         }
 
         let serial = device.id
+        let items = files.enumerated().map { index, url in
+            TransferItem(
+                id: index,
+                name: FileTransfer.sanitize(url.lastPathComponent),
+                byteSize: Self.byteSize(of: url)
+            )
+        }
+        let progress = TransferProgress(items: items)
+        transfer = progress
         isTransferring = true
-        transferStatus = L10n.count(
-            files.count,
-            one: "Sending 1 file…",
-            many: "Sending \(files.count) files…",
-            korean: "파일 \(files.count)개를 보내는 중…"
-        )
+        transferStatus = progress.summary
         appendLog(L10n.count(
             files.count,
             one: "Sending 1 file to the phone…",
@@ -1094,11 +1077,18 @@ final class AppModel: ObservableObject {
             var sent: [String] = []
             var failed: [String] = []
 
-            for url in files {
-                let name = FileTransfer.sanitize(url.lastPathComponent)
+            for (index, url) in files.enumerated() {
+                let name = items[index].name
+                DispatchQueue.main.async {
+                    guard var current = self.transfer else { return }
+                    current.markSending(index)
+                    self.transfer = current
+                    self.transferStatus = current.summary
+                }
                 let remote = FileTransfer.remotePath(for: name)
                 let result = client.pushFile(localPath: url.path, remotePath: remote, serial: serial)
-                if let result, result.status == 0 {
+                let didSend = result?.status == 0
+                if didSend {
                     // 사진·영상·음원은 갤러리·미디어 앱에 바로 보이도록 스캔을 알린다.
                     if FileTransfer.isMedia(name) {
                         client.scanMedia(remotePath: remote, serial: serial)
@@ -1106,6 +1096,12 @@ final class AppModel: ObservableObject {
                     sent.append(name)
                 } else {
                     failed.append(name)
+                }
+                DispatchQueue.main.async {
+                    guard var current = self.transfer else { return }
+                    if didSend { current.markSent(index) } else { current.markFailed(index) }
+                    self.transfer = current
+                    self.transferStatus = current.summary
                 }
                 // 드롭 때문에 임시로 복사해 둔 파일이면 보낸 뒤 지운다.
                 FileDrop.removeTemporaryCopy(for: url)
@@ -1123,6 +1119,10 @@ final class AppModel: ObservableObject {
                 }
                 for name in failedFinal {
                     self.appendLog(L10n.t("File failed: \(name)", "파일 전송 실패: \(name)"))
+                }
+                // 카드가 완료(✓) 모습을 그대로 보여 줄 수 있게 진행 상황은 남긴다.
+                if let finished = self.transfer {
+                    self.transferStatus = finished.summary
                 }
                 if failedFinal.isEmpty {
                     self.transferStatus = nil
@@ -1142,6 +1142,18 @@ final class AppModel: ObservableObject {
                 }
             }
         }
+    }
+
+    /// 드롭존 카드의 완료 표시를 지운다.
+    func clearTransfer() {
+        guard !isTransferring else { return }
+        transfer = nil
+        transferStatus = nil
+    }
+
+    private static func byteSize(of url: URL) -> Int64 {
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+        return Int64(values?.fileSize ?? 0)
     }
 
     func copyToPasteboard(_ text: String) {
@@ -1175,6 +1187,8 @@ final class AppModel: ObservableObject {
     }
 
     private func loadSettings() {
+        hasPairedBefore = defaults.bool(forKey: Keys.didPair)
+        hasConnectedBefore = defaults.bool(forKey: Keys.didConnect)
         options = ScrcpyOptions(
             turnScreenOff: defaults.object(forKey: Keys.turnScreenOff) as? Bool ?? false,
             alwaysOnTop: defaults.object(forKey: Keys.alwaysOnTop) as? Bool ?? true,
@@ -1238,6 +1252,8 @@ final class AppModel: ObservableObject {
         selectedDeviceID = "192.168.0.126:45337"
         mirrorState = .ready
         deviceBrand = .xiaomi
+        hasPairedBefore = true
+        hasConnectedBefore = true
         credentials = PairingCredentials(serviceName: "MirrorQR-4821", password: "k7mq3f9tz2")
         phase = .found("192.168.0.126:45337")
         pairingNote = L10n.t(
@@ -1272,6 +1288,13 @@ final class AppModel: ObservableObject {
     func previewAdbConflict(_ conflict: AdbConflict, foreign: [String] = []) {
         adbConflict = conflict
         foreignAdbProcesses = foreign
+    }
+
+    /// 캡처용: 파일 전송 중·완료 모습을 흉내 낸다.
+    func previewTransfer(_ progress: TransferProgress) {
+        transfer = progress
+        isTransferring = progress.isActive
+        transferStatus = progress.summary
     }
 
     private static let timeFormatter: DateFormatter = {

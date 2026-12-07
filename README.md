@@ -81,7 +81,7 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
 
 ## Install
 
-1. Download `MirrorQR-v1.2.4.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
+1. Download `MirrorQR-v1.2.5.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
 2. The app is ad-hoc signed, so Gatekeeper asks once: **right-click the app → Open**.
    If it is still blocked:
    ```bash

@@ -16,19 +16,19 @@ https://raw.githubusercontent.com/taken470/droidqr/main/control.json   ← 예�
 
 ```json
 {
-  "version": "1.2.4",
-  "build": "8",
-  "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.4/MirrorQR-v1.2.4.zip",
+  "version": "1.2.5",
+  "build": "9",
+  "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.5/MirrorQR-v1.2.5.zip",
   "sha256": "…64자리 16진수…",
-  "notes": "v1.2.4 — HEVC 24Mbps·OpenGL 화질\n· …",
-  "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.4"
+  "notes": "v1.2.5 — 드롭존·QR 경고·화면 끄기 안내\n· …",
+  "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.5"
 }
 ```
 
 | 칸 | 뜻 |
 |---|---|
-| `version` | 새 버전 번호 (`1.2.4`) — 지금 앱과 숫자로 견준다 |
-| `build` | 빌드 번호 (`8`) — 번호가 같을 때만 견준다 |
+| `version` | 새 버전 번호 (`1.2.5`) — 지금 앱과 숫자로 견준다 |
+| `build` | 빌드 번호 (`9`) — 번호가 같을 때만 견준다 |
 | `url` | 내려받을 `.zip` 주소 (**https** 만 받는다) |
 | `sha256` | 그 zip 의 sha256 — 다르면 설치하지 않는다 |
 | `notes` | 업데이트 창에 보여 줄 소식 (8줄까지) |
@@ -53,7 +53,7 @@ https://raw.githubusercontent.com/taken470/droidqr/main/control.json   ← 예�
 zip 의 바이트는 빌드마다 달라지므로(압축 시각), sha256 은 **실제로 올린 자산**에서 다시 계산해 적는다:
 
 ```bash
-shasum -a 256 MirrorQR-v1.2.4.zip
+shasum -a 256 MirrorQR-v1.2.5.zip
 ```
 
 ## 공개 상태

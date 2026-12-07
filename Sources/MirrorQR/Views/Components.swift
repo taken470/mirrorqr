@@ -737,80 +737,91 @@ final class DroppedURLs {
 ///  - 드롭존이 `Button` 이라 클릭 대상이 먼저 가로챘다. → 탭 제스처 + 호버·드롭 하이라이트로 분리.
 ///  - `.onDrop(of: [UTType.fileURL])` 만 받아 Finder 가 보내는 `public.url` 표현을 놓쳤다.
 ///    → `FileDrop.types`(fileURL + url)와 단계별 파싱(`FileDrop.collect`)을 쓴다.
-struct FileDropCard: View {
+struct FileDropZone: View {
+    let deviceName: String?
     let isEnabled: Bool
-    let isTransferring: Bool
-    let status: String?
-    let title: String
-    let detail: String
+    let transfer: TransferProgress?
     let onPick: () -> Void
     let onDrop: ([URL]) -> Void
+    let onClear: () -> Void
     @State private var isTargeted = false
     @State private var isHovering = false
 
     /// 드롭 중이거나 마우스를 올렸을 때 (켜져 있을 때만).
     private var isActive: Bool { isEnabled && (isTargeted || isHovering) }
+    private var isWorking: Bool { transfer?.isActive == true }
+    private var hasResult: Bool { transfer.map { $0.isFinished } ?? false }
 
     private var tint: Color {
         if !isEnabled { return Theme.faint }
+        if hasResult { return transfer?.isAllSent == true ? Theme.success : Theme.warning }
         return isActive ? Theme.accent : Theme.subink
     }
 
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(isTargeted ? Theme.accentSoft : Theme.softFill)
-                    .frame(width: 36, height: 36)
-                if isTransferring {
-                    ProgressView()
-                        .controlSize(.small)
-                } else {
-                    Image(systemName: isTargeted ? "arrow.down.doc.fill" : "arrow.up.doc")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(isEnabled ? Theme.accent : Theme.faint)
-                }
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(isEnabled ? Theme.ink : Theme.subink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(status ?? detail)
-                    .font(Theme.caption(10.5))
-                    .foregroundColor(status == nil ? Theme.faint : Theme.warning)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Image(systemName: "folder")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(Theme.faint)
+    private var title: String {
+        if let transfer, transfer.isFinished {
+            return transfer.isAllSent
+                ? L10n.t("Files sent to the phone", "폰으로 보냈습니다")
+                : L10n.t("Some files didn't go through", "일부 파일을 보내지 못했습니다")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        if transfer != nil {
+            return L10n.t("Sending to the phone…", "폰으로 보내는 중…")
+        }
+        if !isEnabled {
+            return L10n.t("Drop files here once a phone is connected", "폰을 연결하면 여기에 파일을 넣을 수 있습니다")
+        }
+        return L10n.t("Drop files here to send to the phone", "여기에 파일을 끌어다 놓으면 폰으로 보냅니다")
+    }
+
+    private var subtitle: String {
+        if let transfer { return transfer.summary }
+        if !isEnabled {
+            return L10n.t(
+                "Photos · videos · documents · any file",
+                "사진 · 영상 · 문서 · 아무 파일이나"
+            )
+        }
+        return L10n.t(
+            "Or click here to pick files — they land in Download on the phone",
+            "클릭해서 골라도 됩니다 · 폰의 Download 폴더에 저장됩니다"
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            header
+            if let transfer {
+                TransferDetail(progress: transfer, onClear: onClear)
+            } else {
+                emptyBody
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(isTargeted ? Theme.accentSoft.opacity(0.8) : Theme.card)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(isTargeted ? Theme.accentSoft.opacity(0.85) : Theme.card)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(
-                    tint.opacity(isActive ? 0.7 : 0.35),
-                    style: StrokeStyle(lineWidth: 1.5, dash: isTargeted ? [] : [6, 4])
+                    tint.opacity(isActive || hasResult ? 0.65 : 0.38),
+                    style: StrokeStyle(lineWidth: isTargeted ? 2 : 1.5, dash: isTargeted ? [] : [7, 5])
                 )
         )
-        .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .opacity(isEnabled ? 1 : 0.7)
+        .shadow(color: Color.black.opacity(0.05), radius: 12, x: 0, y: 5)
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .opacity(isEnabled ? 1 : 0.8)
         .onTapGesture {
-            guard isEnabled else { return }
+            guard isEnabled, !isWorking else { return }
             onPick()
         }
         .onHover { inside in
             isHovering = inside && isEnabled
         }
         .onDrop(of: FileDrop.types, isTargeted: $isTargeted) { providers in
-            guard isEnabled, !providers.isEmpty else { return false }
+            guard isEnabled, !isWorking, !providers.isEmpty else { return false }
             FileDrop.collect(providers) { urls in
                 if !urls.isEmpty { onDrop(urls) }
             }
@@ -818,5 +829,375 @@ struct FileDropCard: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(isTargeted ? Theme.accentSoft : Theme.softFill)
+                    .frame(width: 46, height: 46)
+                if isWorking {
+                    ProgressView()
+                        .controlSize(.small)
+                } else if hasResult {
+                    Image(systemName: transfer?.isAllSent == true ? "checkmark" : "exclamationmark")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(tint)
+                } else {
+                    Image(systemName: isTargeted ? "arrow.down.doc.fill" : "arrow.up.doc.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(isEnabled ? Theme.accent : Theme.faint)
+                }
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundColor(isEnabled ? Theme.ink : Theme.subink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(subtitle)
+                    .font(Theme.caption(11))
+                    .foregroundColor(Theme.subink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            if let transfer, transfer.total > 0 {
+                Text(transfer.counterText)
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .foregroundColor(Theme.accent)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Theme.accentSoft))
+            }
+        }
+    }
+
+    /// 아직 보낸 파일이 없을 때 — 저장 위치와 연결된 기기를 알려 주고 고르기 버튼을 둔다.
+    private var emptyBody: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                DropZoneChip(symbol: "folder.fill", text: FileTransfer.remoteDirectory, tint: Theme.accent)
+                if let deviceName {
+                    DropZoneChip(symbol: "iphone", text: deviceName, tint: Theme.subink)
+                } else {
+                    DropZoneChip(
+                        symbol: "iphone.slash",
+                        text: L10n.t("No phone", "폰 없음"),
+                        tint: Theme.warning
+                    )
+                }
+            }
+            HStack(spacing: 8) {
+                Button {
+                    onPick()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "folder")
+                            .font(.system(size: 9.5, weight: .semibold))
+                        Text(L10n.t("Choose files…", "파일 고르기…"))
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                }
+                .buttonStyle(QuietButtonStyle(compact: true))
+                .disabled(!isEnabled)
+
+                Text(L10n.t(
+                    "Finder · Photos · Desktop — drag and drop",
+                    "Finder · 사진 앱 · 바탕화면에서 그대로 끌어다 놓기"
+                ))
+                .font(Theme.caption(10))
+                .foregroundColor(Theme.faint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 드롭존 아래에 붙는 작은 정보 칩.
+struct DropZoneChip: View {
+    let symbol: String
+    let text: String
+    var tint: Color = Theme.subink
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+                .font(.system(size: 8.5, weight: .semibold))
+            Text(text)
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .lineLimit(1)
+        }
+        .foregroundColor(tint)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3.5)
+        .background(Capsule().fill(tint.opacity(0.10)))
+        .overlay(Capsule().strokeBorder(tint.opacity(0.18), lineWidth: 1))
+    }
+}
+
+/// 전송 중·완료일 때 드롭존 안에 보이는 진행 상황 (진행률 · 파일 목록 · 저장 위치).
+struct TransferDetail: View {
+    let progress: TransferProgress
+    let onClear: () -> Void
+
+    private var tint: Color {
+        if progress.isAllSent { return Theme.success }
+        if progress.failedCount > 0 && progress.isFinished { return Theme.warning }
+        return Theme.accent
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ProgressBar(fraction: progress.fraction, tint: tint)
+
+            HStack(spacing: 8) {
+                Text(progress.isFinished
+                    ? L10n.t("\(progress.sentCount)/\(progress.total) done", "\(progress.sentCount)/\(progress.total) 완료")
+                    : L10n.t("\(progress.settledCount) of \(progress.total) done", "\(progress.total)개 중 \(progress.settledCount)개 완료"))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(Theme.subink)
+                Spacer(minLength: 6)
+                Text(progress.totalByteText)
+                    .font(Theme.monospacedSmall)
+                    .foregroundColor(Theme.faint)
+            }
+
+            VStack(spacing: 3) {
+                ForEach(progress.items.prefix(5)) { item in
+                    TransferRow(item: item)
+                }
+                if progress.items.count > 5 {
+                    Text(L10n.t(
+                        "+ \(progress.items.count - 5) more file(s)",
+                        "+ \(progress.items.count - 5)개 더"
+                    ))
+                    .font(Theme.caption(9.5))
+                    .foregroundColor(Theme.faint)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 18)
+                }
+            }
+
+            HStack(spacing: 6) {
+                DropZoneChip(symbol: "folder.fill", text: progress.destination, tint: Theme.accent)
+                if progress.isFinished {
+                    Text(progress.isAllSent
+                        ? L10n.t("Check Gallery · Files on the phone", "폰의 갤러리 · 파일 앱에서 확인하세요")
+                        : L10n.t("Check the cable or Wi-Fi, then try again", "연결을 확인하고 다시 보내 주세요"))
+                        .font(Theme.caption(10))
+                        .foregroundColor(Theme.faint)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                if progress.isFinished {
+                    Button {
+                        onClear()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 8, weight: .bold))
+                            Text(L10n.t("Clear", "지우기"))
+                                .font(.system(size: 10, weight: .medium))
+                        }
+                    }
+                    .buttonStyle(QuietButtonStyle(compact: true))
+                }
+            }
+        }
+    }
+}
+
+/// 파일 한 개의 상태 줄 (대기 · 전송 중 · 완료 · 실패).
+struct TransferRow: View {
+    let item: TransferItem
+
+    private var symbol: String {
+        switch item.state {
+        case .waiting: return "circle"
+        case .sending: return "arrow.up.circle.fill"
+        case .sent: return "checkmark.circle.fill"
+        case .failed: return "xmark.circle.fill"
+        }
+    }
+
+    private var tint: Color {
+        switch item.state {
+        case .waiting: return Theme.faint.opacity(0.6)
+        case .sending: return Theme.accent
+        case .sent: return Theme.success
+        case .failed: return Theme.danger
+        }
+    }
+
+    private var stateText: String {
+        switch item.state {
+        case .waiting: return L10n.t("Waiting", "대기")
+        case .sending: return L10n.t("Sending", "보내는 중")
+        case .sent: return L10n.t("Sent", "완료")
+        case .failed: return L10n.t("Failed", "실패")
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(tint)
+                .frame(width: 12)
+            Text(item.name)
+                .font(.system(size: 10.5, weight: item.state == .sending ? .semibold : .regular))
+                .foregroundColor(item.state == .waiting ? Theme.subink : Theme.ink)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 6)
+            Text(item.byteText)
+                .font(Theme.monospacedSmall)
+                .foregroundColor(Theme.faint)
+            Text(stateText)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundColor(tint)
+                .frame(width: 44, alignment: .trailing)
+        }
+    }
+}
+
+/// 가는 진행률 막대 (끝난 파일 수 기준).
+struct ProgressBar: View {
+    let fraction: Double
+    var tint: Color = Theme.accent
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.softFill)
+                Capsule()
+                    .fill(tint)
+                    .frame(width: max(proxy.size.width * min(max(fraction, 0), 1), fraction > 0 ? 6 : 0))
+            }
+        }
+        .frame(height: 7)
+        .animation(.easeInOut(duration: 0.25), value: fraction)
+    }
+}
+
+// MARK: - QR 페어링 경고 (일반 카메라 앱으로 스캔하는 실수 막기)
+
+/// QR 바로 위에 놓는 진한 빨간 안내. 한국어·영어 문장을 함께 보여 준다.
+struct PairingScanWarning: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(Theme.danger)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(Guidance.qrScanTitle)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(Theme.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(Guidance.qrScanPrimary)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Theme.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(Guidance.qrScanSecondary)
+                    .font(.system(size: 9.5, weight: .regular))
+                    .foregroundColor(Theme.danger.opacity(0.80))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Theme.danger.opacity(0.10))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Theme.danger.opacity(0.45), lineWidth: 1.2)
+        )
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - 폰 화면 끄고 미러링 안내
+
+/// 「폰 화면 끄고 미러링」을 켰을 때 토글 아래에 붙는 안내.
+///
+/// scrcpy 5.0.1 확인 결과
+///  - `--turn-screen-off` 는 미러링을 시작할 때 **패널만** 끄고 영상은 그대로 보낸다 (MOD+o / MOD+Shift+o 로 켜고 끔).
+///  - 폰의 물리 POWER 버튼은 안드로이드가 항상 화면을 켜는 쪽으로 처리하므로, 누르면 잠금 화면이 뜨고
+///    미러링 창에도 잠금 화면(검정)이 보인다.
+///  - `--stay-awake` 는 **USB 로 충전 중일 때만** 효력이 있다. 무선(TCP/IP)만으로 연결하면 효과가 없다.
+struct TurnScreenOffNote: View {
+    let stayAwake: Bool
+    let onEnableStayAwake: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Image(systemName: "power")
+                    .font(.system(size: 9.5, weight: .bold))
+                Text(Guidance.screenOffHeadline)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundColor(Theme.alert)
+
+            note(Guidance.screenOffPowerButton)
+            note(Guidance.screenOffShortcut)
+            if stayAwake {
+                note(Guidance.screenOffWireless)
+            } else {
+                note(Guidance.screenOffWireless)
+                Button {
+                    onEnableStayAwake()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "sun.max.fill")
+                            .font(.system(size: 8.5, weight: .semibold))
+                        Text(Guidance.stayAwakeSuggestion)
+                            .font(.system(size: 10, weight: .medium))
+                    }
+                }
+                .buttonStyle(QuietButtonStyle(compact: true))
+            }
+            Text(Guidance.screenOffNeedsRestart)
+                .font(.system(size: 9))
+                .foregroundColor(Theme.faint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Theme.alert.opacity(0.07))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Theme.alert.opacity(0.22), lineWidth: 1)
+        )
+        .help(Guidance.screenOffBody)
+    }
+
+    private func note(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 5) {
+            Text("·")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(Theme.alert.opacity(0.8))
+            Text(text)
+                .font(.system(size: 9.8))
+                .foregroundColor(Theme.subink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
     }
 }

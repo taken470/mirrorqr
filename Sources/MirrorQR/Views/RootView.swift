@@ -60,8 +60,12 @@ struct SidebarView: View {
             .padding(.bottom, 18)
 
             VStack(spacing: 3) {
-                ForEach(AppSection.allCases) { section in
-                    NavItem(section: section, isSelected: model.section == section) {
+                ForEach(model.sectionOrder) { section in
+                    NavItem(
+                        section: section,
+                        step: section.step(hasDeviceHistory: model.isSetupComplete),
+                        isSelected: model.section == section
+                    ) {
                         model.section = section
                         if section == .pairing, !model.phase.isBusy, !isPaired {
                             model.beginPairing()
@@ -70,6 +74,8 @@ struct SidebarView: View {
                 }
             }
             .padding(.horizontal, 10)
+            // 페어링·연결을 마치는 순간 순서가 바뀌므로 부드럽게 옮긴다.
+            .animation(.easeInOut(duration: 0.22), value: model.sectionOrder)
 
             Spacer(minLength: 12)
 
@@ -187,6 +193,8 @@ struct SidebarView: View {
 
 struct NavItem: View {
     let section: AppSection
+    /// 지금 순서에서 몇 번째인지 (1부터) — 「1. 처음 설정」순으로 읽히게 한다.
+    let step: Int
     let isSelected: Bool
     let action: () -> Void
     @State private var hovering = false
@@ -194,6 +202,15 @@ struct NavItem: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 9) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(isSelected ? Theme.accent.opacity(0.18) : Theme.softFill)
+                    Text("\(step)")
+                        .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                        .foregroundColor(isSelected ? Theme.accent : Theme.faint)
+                }
+                .frame(width: 18, height: 18)
+
                 Image(systemName: section.symbol)
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundColor(isSelected ? Theme.accent : Theme.faint)
@@ -219,6 +236,7 @@ struct NavItem: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+        .help("\(step). \(section.title) — \(section.subtitle)")
     }
 }
 

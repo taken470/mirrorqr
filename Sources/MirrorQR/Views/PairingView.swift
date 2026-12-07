@@ -120,6 +120,8 @@ struct PairingView: View {
                     Spacer(minLength: 0)
                 }
 
+                PairingScanWarning()
+
                 ZStack {
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
                         .fill(Color.white)

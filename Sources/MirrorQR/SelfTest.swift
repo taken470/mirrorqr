@@ -269,6 +269,72 @@ enum SelfTest {
         check(scanArguments.contains("android.intent.action.MEDIA_SCANNER_SCAN_FILE"), "미디어 스캔 브로드캐스트")
         check(scanArguments.last == "file:///sdcard/Download/a.png", "미디어 스캔 주소")
 
+        // 파일 크기 표기 · 드롭존 전송 진행률
+        check(FileTransfer.byteText(0) == "0 B", "파일 크기 — 0")
+        check(FileTransfer.byteText(999) == "999 B", "파일 크기 — B")
+        check(FileTransfer.byteText(1536) == "1.5 KB", "파일 크기 — KB")
+        check(FileTransfer.byteText(12_582_912) == "12.0 MB", "파일 크기 — MB")
+
+        var transfer = TransferProgress.make(files: [
+            (name: "a.jpg", byteSize: 2_048),
+            (name: "b.mp4", byteSize: 1_048_576)
+        ])
+        check(transfer.total == 2 && transfer.totalByteText == "1.0 MB", "전송 — 전체 크기")
+        check(transfer.fraction == 0 && !transfer.isActive && !transfer.isFinished, "전송 — 시작 상태")
+        check(transfer.destination == FileTransfer.remoteDirectory, "전송 — 저장 경로")
+        transfer.markSending(0)
+        check(transfer.isActive && transfer.currentNumber == 1, "전송 — 보내는 중")
+        check(transfer.counterText == "1 / 2", "전송 — 순번 표기")
+        transfer.markSent(0)
+        check(abs(transfer.fraction - 0.5) < 0.0001 && transfer.sentCount == 1, "전송 — 절반 진행")
+        transfer.markSending(1)
+        transfer.markFailed(1)
+        check(transfer.isFinished && transfer.failedCount == 1 && !transfer.isAllSent, "전송 — 실패 포함 완료")
+        check(!transfer.summary.isEmpty, "전송 — 상태 문구")
+
+        // 사이드바 순서 · 두 언어 안내 문구
+        for language in AppLanguage.allCases {
+            L10n.setLanguage(language)
+            let before = AppSection.order(hasDeviceHistory: false)
+            let after = AppSection.order(hasDeviceHistory: true)
+            check(before == [.guide, .pairing, .connect], "사이드바 첫 실행 순서 — \(language.rawValue)")
+            check(after == [.connect, .pairing, .guide], "사이드바 연결 뒤 순서 — \(language.rawValue)")
+            check(AppSection.guide.step(hasDeviceHistory: false) == 1, "사이드바 첫 실행 — 처음 설정이 1번")
+            check(AppSection.connect.step(hasDeviceHistory: true) == 1, "사이드바 연결 뒤 — 연결이 1번")
+            check(Set(before) == Set(AppSection.allCases) && before.count == after.count, "사이드바 — 모든 화면 포함")
+
+            let korean = language == .ko
+            let scan = Guidance.qrScanPrimary
+            let scanLower = scan.lowercased()
+            check(
+                korean
+                    ? scan.contains("개발자 옵션") && scan.contains("무선 디버깅") && scan.contains("QR 코드로 기기 페어링")
+                    : scanLower.contains("developer options") && scanLower.contains("wireless debugging") && scanLower.contains("pair device with qr code"),
+                "QR 경고 — 폰 메뉴 안내 (\(language.rawValue))"
+            )
+            check(
+                korean ? scan.contains("반드시") : scan.contains("Do NOT use the normal Camera app"),
+                "QR 경고 — 반드시/하지 마세요 (\(language.rawValue))"
+            )
+            check(
+                korean ? Guidance.qrScanSecondary.contains("Developer options") : Guidance.qrScanSecondary.contains("개발자 옵션"),
+                "QR 경고 — 두 언어 함께 (\(language.rawValue))"
+            )
+            check(
+                Guidance.screenOffShortcut.contains("Option") && Guidance.screenOffPowerButton.contains("전원") == korean,
+                "화면 끄기 — 단축키 안내 (\(language.rawValue))"
+            )
+            check(
+                korean ? Guidance.screenOffPowerButton.contains("전원 버튼") : Guidance.screenOffPowerButton.contains("power button"),
+                "화면 끄기 — 전원 버튼 주의 (\(language.rawValue))"
+            )
+            check(
+                korean ? Guidance.screenOffWireless.contains("무선") : Guidance.screenOffWireless.contains("Wi-Fi"),
+                "화면 끄기 — 무선 연결 안내 (\(language.rawValue))"
+            )
+        }
+        L10n.setLanguage(.ko)
+
         // 설정 이전 (DroidQR → MirrorQR)
         let suite = "mirrorqr.selftest.\(UUID().uuidString)"
         if let scratch = UserDefaults(suiteName: suite) {

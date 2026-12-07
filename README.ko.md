@@ -77,7 +77,7 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
 
 ## 설치
 
-1. Releases 에서 `MirrorQR-v1.2.4.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
+1. Releases 에서 `MirrorQR-v1.2.5.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
 2. ad-hoc 서명이라 처음 한 번 Gatekeeper 가 묻습니다 — 앱을 **오른쪽 클릭 → 「열기」**.
    그래도 막히면:
    ```bash

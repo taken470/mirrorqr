@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 ///  1. `.onDrop(of: [UTType.fileURL])` 만 걸면 Finder 가 보내는 다른 표현(`public.url`,
 ///     파일 표현)을 놓치는 경우가 있다. → `public.file-url` 과 `public.url` 을 모두 받는다.
 ///  2. 드롭을 받는 뷰가 `Button` 이면 클릭 대상이 먼저 가로채 드롭이 닿지 않는다.
-///     → 드롭존은 버튼 대신 탭 제스처로 바꿔 두었다(`FileDropCard`).
+///     → 드롭존은 버튼 대신 탭 제스처로 바꿔 두었다(`FileDropZone`).
 ///  3. `loadItem(public.file-url)` 은 소스에 따라 `Data`·`URL`·`NSURL`·문자열로 온다.
 ///     → 세 표현을 모두 읽고, 그래도 안 되면 파일 표현을 임시로 복사해 받는다.
 enum FileDrop {
