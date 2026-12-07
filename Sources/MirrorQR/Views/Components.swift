@@ -38,7 +38,7 @@ struct AppMark: View {
             RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
                 .fill(LinearGradient(
                     colors: [
-                        Color(nsColor: .droidAdaptive(
+                        Color(nsColor: .mirrorAdaptive(
                             light: NSColor(srgbRed: 0.24, green: 0.33, blue: 0.74, alpha: 1),
                             dark: NSColor(srgbRed: 0.31, green: 0.42, blue: 0.92, alpha: 1)
                         )),

@@ -1,5 +1,6 @@
 import Carbon
 import Foundation
+import MirrorQRCore
 
 /// macOS 입력 소스(한/영)를 읽고, 바뀌면 알린다.
 ///
