@@ -60,12 +60,16 @@ final class ConfigTests: XCTestCase {
             pathDirectories: ["/usr/bin"],
             bundledDirectory: directory
         )
-        XCTAssertEqual(candidates.last, "\(directory)/scrcpy")
+        XCTAssertTrue(candidates.contains("\(directory)/scrcpy"), "공통 파일도 후보에 있다")
         #if arch(arm64)
         XCTAssertEqual(candidates.first, "\(directory)/scrcpy-arm64")
         #elseif arch(x86_64)
         XCTAssertEqual(candidates.first, "\(directory)/scrcpy-x86_64")
         #endif
+        if let bundledIndex = candidates.firstIndex(of: "\(directory)/scrcpy"),
+           let homebrewIndex = candidates.firstIndex(of: "/opt/homebrew/bin/scrcpy") {
+            XCTAssertLessThan(bundledIndex, homebrewIndex, "번들 도구가 시스템 설치보다 앞선다")
+        }
         XCTAssertTrue(candidates.contains("/opt/homebrew/bin/scrcpy"), "시스템 설치는 폴백으로 남는다")
         XCTAssertEqual(Set(candidates).count, candidates.count, "중복이 없어야 함")
     }
