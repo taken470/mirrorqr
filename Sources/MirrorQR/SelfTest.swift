@@ -294,6 +294,59 @@ enum SelfTest {
             check(false, "토글을 끄면 복원")
         }
 
+        // 앱 안 업데이트 — control.json 파싱 · 버전 비교 · sha256 검증 · 메뉴
+        let controlJSON = """
+        {
+          "version": "1.2.2",
+          "build": "6",
+          "url": "https://github.com/taken470/droidqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "notes": "앱 안에서 바로 업데이트",
+          "release_url": "https://github.com/taken470/droidqr/releases/tag/v1.2.2"
+        }
+        """
+        let feed = try? UpdateFeed(data: Data(controlJSON.utf8))
+        check(feed?.version == "1.2.2", "control.json 파싱 — 버전")
+        check(feed?.build == "6", "control.json 파싱 — 빌드")
+        check(feed?.isUsable == true, "control.json 검사 통과")
+        check(feed?.zip?.lastPathComponent == "MirrorQR-v1.2.2.zip", "control.json 다운로드 주소")
+        check(feed?.release?.lastPathComponent == "v1.2.2", "control.json 릴리스 주소")
+        check((try? UpdateFeed(data: Data("{\"version\":\"1.2.2\"}".utf8))) == nil, "control.json 필수 항목 거부")
+        check(feed?.isNewer(than: RunningVersion(version: "1.2.1", build: "5")) == true, "새 버전 판별")
+        check(feed?.isNewer(than: RunningVersion(version: "1.2.2", build: "6")) == false, "같은 버전은 새 버전 아님")
+        check(feed?.isNewer(than: RunningVersion(version: "1.2.2", build: "5")) == true, "빌드 번호가 크면 새 버전")
+        check(UpdateVersion.isNewer("1.10.0", than: "1.9.9"), "버전 비교 — 자릿수")
+        check(UpdateChannel.controlURL.hasSuffix("taken470/droidqr/main/control.json"), "업데이트 피드 주소")
+
+        let digestFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("mirrorqr-selftest-\(UUID().uuidString).zip")
+        try? Data("hello".utf8).write(to: digestFile)
+        check(
+            (try? UpdateDigest.matches(
+                digestFile,
+                expected: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            )) == true,
+            "sha256 검증 — 일치"
+        )
+        check(
+            (try? UpdateDigest.matches(digestFile, expected: String(repeating: "0", count: 64))) == false,
+            "sha256 불일치 거부"
+        )
+        try? FileManager.default.removeItem(at: digestFile)
+
+        for language in AppLanguage.allCases {
+            L10n.setLanguage(language)
+            let menu = MainMenu.build()
+            let hasCheck = menu.items.contains { item in
+                item.submenu?.items.contains { $0.action == MainMenu.updateSelector } ?? false
+            }
+            check(hasCheck, "메뉴에 「업데이트 확인…」 — \(language.rawValue)")
+            check(
+                menu.items.contains { $0.submenu?.title == L10n.t("Window", "창") },
+                "창 메뉴 — \(language.rawValue)"
+            )
+        }
+
         // 도구 경로 — 번들 내장이 1순위
         check(BundledTools.directory(forExecutableAt: "/Applications/MirrorQR.app/Contents/MacOS/MirrorQR") == "/Applications/MirrorQR.app/Contents/Resources/tools", "번들 도구 경로 계산")
         let bundledCandidates = ToolSearch.candidatePaths(

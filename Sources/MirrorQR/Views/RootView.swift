@@ -146,6 +146,7 @@ struct SidebarView: View {
             }
             ToolStatusRow(name: "adb", path: model.tools.adbPath, version: model.tools.adbVersion, location: model.adbLabel)
             ToolStatusRow(name: "scrcpy", path: model.tools.scrcpyPath, version: model.tools.scrcpyVersion, location: model.scrcpyLabel)
+            updateRow
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
@@ -157,6 +158,30 @@ struct SidebarView: View {
                 .frame(height: 1),
             alignment: .top
         )
+    }
+
+    /// 「업데이트 확인…」 — 메뉴와 같은 동작. 옆에 지금 버전을 함께 적어 둔다.
+    private var updateRow: some View {
+        HStack(spacing: 6) {
+            Button {
+                Updater.shared.checkForUpdates(interactive: true)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 9, weight: .semibold))
+                    Text(L10n.t("Check for Updates…", "업데이트 확인…"))
+                        .font(.system(size: 10.5, weight: .medium))
+                }
+            }
+            .buttonStyle(QuietButtonStyle(compact: true))
+            .help(L10n.t("Look for a newer MirrorQR", "새 MirrorQR 버전이 있는지 확인합니다"))
+            Spacer(minLength: 0)
+            Text("v\(MirrorQRVersion.version)")
+                .font(Theme.caption(10))
+                .foregroundColor(Theme.faint)
+                .help(L10n.t("Build \(MirrorQRVersion.build)", "빌드 \(MirrorQRVersion.build)"))
+        }
+        .padding(.top, 2)
     }
 }
 

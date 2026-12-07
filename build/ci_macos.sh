@@ -50,6 +50,21 @@ xcodebuild -version || true
 echo "버전: $VERSION build $BUILD_NUMBER · 번들: $BUNDLE_ID"
 echo "::endgroup::"
 
+echo "::group::업데이트 피드 (control.json)"
+python3 - "$VERSION" <<'PY'
+import json, re, sys
+version = sys.argv[1]
+feed = json.load(open("control.json", encoding="utf-8"))
+for key in ("version", "build", "url", "sha256", "notes", "release_url"):
+    assert key in feed, f"control.json 에 {key} 가 없습니다"
+assert re.fullmatch(r"\d+(\.\d+)*", str(feed["version"])), "version 형식이 아닙니다"
+assert str(feed["url"]).startswith("https://"), "url 은 https 여야 합니다"
+assert re.fullmatch(r"[0-9a-fA-F]{64}", str(feed["sha256"])), "sha256 은 64자리 16진수여야 합니다"
+assert str(feed["version"]) == version, f"control.json({feed['version']}) 과 Version.swift({version}) 가 다릅니다"
+print("control.json 확인 — version", feed["version"], "build", feed["build"], "·", len(str(feed["sha256"])), "자리 검증값")
+PY
+echo "::endgroup::"
+
 echo "::group::아이콘"
 if python3 -c "import PIL" >/dev/null 2>&1; then
   python3 build/make_icon.py

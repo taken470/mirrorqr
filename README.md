@@ -67,6 +67,10 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
   (toggle it off for 1:1 native resolution).
 - **Port-change recovery** — stale `offline` wireless devices are pruned and reconnected on the
   new mDNS port automatically.
+- **In-app updates** — **MirrorQR → Check for Updates… (⌘U)**, or the same button at the bottom of
+  the sidebar. It reads [`control.json`](control.json), compares versions, downloads the `.zip`,
+  verifies its `sha256`, swaps `MirrorQR.app` and reopens itself. It also checks once a day in the
+  background and stays quiet on any failure. See [`docs/updates.md`](docs/updates.md).
 - **English · 한국어 UI** — the app follows the macOS system language, including the setup guide,
   menus, toasts and error messages.
 - **Private by design** — no screen, contact or file data leaves your Mac. Only preferences are
@@ -74,7 +78,7 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
 
 ## Install
 
-1. Download `MirrorQR-v1.2.1.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
+1. Download `MirrorQR-v1.2.2.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
 2. The app is ad-hoc signed, so Gatekeeper asks once: **right-click the app → Open**.
    If it is still blocked:
    ```bash
@@ -159,8 +163,10 @@ DMG mount check that all eight third-party notice documents are present.
 - `--version` — print the version
 - `--selftest` — QR payload, adb/mDNS parsing, scrcpy arguments, the 14-step guide in **both
   languages**, port recovery, adb-conflict detection, scrcpy log parsing, settings migration,
-  the input-source swap state machine, and that the bundled `adb`/`scrcpy`/`scrcpy-server` and
-  scrcpy window · disconnected icons really run/load (`SELFTEST OK`)
+  the input-source swap state machine, the update feed (`UpdateFeed` · `UpdateVersion` · `sha256`
+  mismatch rejection) and that the menu carries **Check for Updates…**, and that the bundled
+  `adb`/`scrcpy`/`scrcpy-server` and scrcpy window · disconnected icons really run/load
+  (`SELFTEST OK`)
 - `--render-shots <dir>` — renders every screen in English and Korean plus the input-source
   warning, scrcpy-warning and adb-conflict states (`SHOTS OK`)
 - `--smoke` — opens the real window (`SMOKE OK`)
@@ -171,13 +177,14 @@ DMG mount check that all eight third-party notice documents are present.
 ```
 Sources/MirrorQRCore/    logic: QR payload, adb/mDNS parsing, tools, recovery,
                          scrcpy options, adb conflict, scrcpy log, input-source policy,
-                         localization (L10n), 14-step setup guide
+                         localization (L10n), 14-step setup guide, update feed (UpdateFeed · UpdateDigest)
 Sources/MirrorQR/        app: SwiftUI screens, AppModel, Bonjour, adb runner,
-                         InputSourceMonitor/Guard (Carbon TIS)
+                         InputSourceMonitor/Guard (Carbon TIS), Updater, MainMenu
 Tests/MirrorQRCoreTests/ unit tests
 Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENSE-*.txt
 build/ci_macos.sh        macOS build · bundle · check · package
-docs/                    MirrorQR-demo.gif · screenshot-en/ko.png
+control.json             update feed the app reads (see docs/updates.md)
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md
 ```
 
 ## Third-party software

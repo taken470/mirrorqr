@@ -1,0 +1,8 @@
+{
+  "version": "1.2.2",
+  "build": "6",
+  "url": "https://github.com/taken470/droidqr/releases/download/v1.2.2/MirrorQR-v1.2.2.zip",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "notes": "MirrorQR v1.2.2 — 앱 안에서 바로 업데이트\n· 메뉴 막대(MirrorQR → 업데이트 확인…)와 사이드바 아래에 「업데이트 확인…」 추가\n· 새 버전이 있으면 내려받아 검증한 뒤 스스로 앱을 바꾸고 다시 열립니다\n· 실행할 때 하루 한 번, 조용히 새 버전을 살펴봅니다\n· 엔터프라이즈: 업데이트 피드는 control.json 한 파일로 관리합니다",
+  "release_url": "https://github.com/taken470/droidqr/releases/tag/v1.2.2"
+}

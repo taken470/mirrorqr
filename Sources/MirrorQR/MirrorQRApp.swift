@@ -38,6 +38,7 @@ struct MirrorQRApp {
         }
 
         application.setActivationPolicy(.regular)
+        MainMenu.install()
 
         let model = AppModel()
         let hosting = NSHostingView(rootView: RootView(model: model))
@@ -61,6 +62,13 @@ struct MirrorQRApp {
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         model.boot()
+
+        // 하루 한 번, 조용히 새 버전을 살펴본다 (오프라인·비공개 저장소면 그냥 넘어간다).
+        if !arguments.contains("--smoke") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                Updater.shared.autoCheckIfDue()
+            }
+        }
 
         if arguments.contains("--smoke") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
