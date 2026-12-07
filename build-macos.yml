@@ -1,0 +1,39 @@
+name: build-macos
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: macOS .app / .dmg / 화면 캡처
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 도구 확인
+        run: |
+          sw_vers
+          swift --version
+          xcodebuild -version
+      - name: 빌드 · 테스트 · 화면 캡처 · DMG
+        run: bash build/ci_macos.sh
+
+      - name: 산출물 보관
+        uses: actions/upload-artifact@v4
+        with:
+          name: droidqr-macos
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/shots/*.png
+            dist/sha256.txt
+            dist/selftest.txt
+            dist/unit-tests.txt
+            dist/shots.txt
+            dist/smoke.txt
