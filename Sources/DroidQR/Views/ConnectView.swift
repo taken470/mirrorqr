@@ -5,7 +5,7 @@ struct ConnectView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        ScrollView {
+        PageScroll {
             VStack(alignment: .leading, spacing: 15) {
                 PageHeader(
                     title: "연결",
@@ -26,9 +26,6 @@ struct ConnectView: View {
                 }
                 devicesCard
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 22)
-            .padding(.bottom, 26)
         }
     }
 

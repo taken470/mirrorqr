@@ -6,7 +6,7 @@ struct PairingView: View {
     @State private var showManual = false
 
     var body: some View {
-        ScrollView {
+        PageScroll {
             VStack(alignment: .leading, spacing: 15) {
                 PageHeader(
                     title: "QR 페어링",
@@ -27,9 +27,6 @@ struct PairingView: View {
                     LogCard(lines: model.logLines)
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 22)
-            .padding(.bottom, 26)
         }
     }
 

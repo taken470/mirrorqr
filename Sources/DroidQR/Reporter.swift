@@ -32,13 +32,14 @@ enum Snapshot {
         return results
     }
 
-    /// 화면에 쓸 대표 이미지: ImageRenderer 가 제대로 그렸으면 그것, 아니면 색이 가장 많은 것.
+    /// 화면에 쓸 대표 이미지: NSHostingView(실제 컨트롤까지 그려짐)를 우선 쓰고,
+    /// 비어 있으면 ImageRenderer 결과를 쓴다.
     @MainActor
     static func image<V: View>(of view: V, size: CGSize) -> NSImage? {
         let results = candidates(of: view, size: size)
-        if let rendered = results.first(where: { $0.name == "imag" }), rendered.colors >= 60 {
-            print("INFO 렌더 채택 imag · 고유색 \(rendered.colors)")
-            return rendered.image
+        if let hosted = results.first(where: { $0.name == "hosting" }), hosted.colors >= 60 {
+            print("INFO 렌더 채택 hosting · 고유색 \(hosted.colors)")
+            return hosted.image
         }
         guard let best = results.max(by: { $0.colors < $1.colors }) else { return nil }
         print("INFO 렌더 채택 \(best.name) · 고유색 \(best.colors)")
@@ -149,7 +150,7 @@ enum Reporter {
                 print("FAIL 이미지를 만들지 못했습니다 — \(name)")
                 return
             }
-            let primary = results.first(where: { $0.name == "imag" && $0.colors >= 60 })
+            let primary = results.first(where: { $0.name == "hosting" && $0.colors >= 60 })
                 ?? results.max(by: { $0.colors < $1.colors })!
 
             guard let data = Snapshot.pngData(primary.image) else {
@@ -172,14 +173,14 @@ enum Reporter {
         }
 
         model.section = .connect
-        shoot("01-connect", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model)))
+        shoot("01-connect", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         model.section = .pairing
-        shoot("02-pairing", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model)))
+        shoot("02-pairing", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         model.section = .guide
-        shoot("03-guide", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model)))
-        shoot("03b-guide-full", size: CGSize(width: 1000, height: 1580), view: AnyView(RootView(model: model)))
+        shoot("03-guide", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
+        shoot("03b-guide-full", size: CGSize(width: 1000, height: 1580), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         if let qr = model.qrImage, let data = Snapshot.pngData(qr) {
             try? data.write(to: url.appendingPathComponent("04-qr.png"))

@@ -5,7 +5,7 @@ struct GuideView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        ScrollView {
+        PageScroll {
             VStack(alignment: .leading, spacing: 15) {
                 PageHeader(
                     title: "처음 설정",
@@ -25,9 +25,6 @@ struct GuideView: View {
                 }
                 troubleCard
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 22)
-            .padding(.bottom, 28)
         }
     }
 
