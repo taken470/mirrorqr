@@ -4,26 +4,61 @@ import DroidQRCore
 struct GuideView: View {
     @ObservedObject var model: AppModel
 
+    private var sections: [SetupSection] { SetupGuide.sections(for: model.deviceBrand) }
+    private var stepCount: Int { SetupGuide.stepCount(for: model.deviceBrand) }
+
     var body: some View {
         PageScroll {
             VStack(alignment: .leading, spacing: 15) {
                 PageHeader(
                     title: "처음 설정",
                     subtitle: AppSection.guide.subtitle,
-                    statusText: "\(SetupGuide.stepCount)단계",
+                    statusText: "폰에서 \(stepCount)단계",
                     statusColor: Theme.accent
                 )
+                brandCard
                 introCard
-                if !model.tools.isReady {
-                    installCard
-                }
-                ForEach(SetupGuide.phoneSections) { section in
-                    sectionCard(section, tag: "폰")
-                }
-                ForEach(SetupGuide.macSections) { section in
-                    sectionCard(section, tag: "맥")
+                toolsCard
+                ForEach(sections) { section in
+                    sectionCard(section, tag: model.deviceBrand.shortTitle)
                 }
                 troubleCard
+            }
+        }
+    }
+
+    // MARK: 기종
+
+    private var brandCard: some View {
+        Card(padding: 16) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Theme.accentSoft)
+                            .frame(width: 29, height: 29)
+                        Image(systemName: "iphone")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.accent)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("폰 기종")
+                            .font(Theme.heading(13))
+                            .foregroundColor(Theme.ink)
+                        Text("고른 기종에 맞춰 실제 설정 메뉴 이름을 보여 줍니다.")
+                            .font(Theme.caption(10.5))
+                            .foregroundColor(Theme.subink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 6) {
+                    ForEach(DeviceBrand.allCases) { brand in
+                        BrandChip(brand: brand, isSelected: model.deviceBrand == brand) {
+                            model.selectBrand(brand)
+                        }
+                    }
+                }
             }
         }
     }
@@ -36,10 +71,10 @@ struct GuideView: View {
                     .foregroundColor(Theme.accent)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("한 번만 해 두면, 다음부터는 버튼 하나입니다")
+                    Text("폰에서 \(stepCount)단계면 끝납니다")
                         .font(Theme.heading(13))
                         .foregroundColor(Theme.ink)
-                    Text("폰에서 \(SetupGuide.phoneSections.reduce(0) { $0 + $1.steps.count })단계, 맥에서 \(SetupGuide.macSections.reduce(0) { $0 + $1.steps.count })단계. 번호 순서대로 누르고 입력하면 됩니다.")
+                    Text("미러링 도구(adb · scrcpy)가 앱 안에 들어 있어 맥에는 설치할 것이 없습니다. 번호 순서대로 폰에서 누르고 입력하면 됩니다.")
                         .font(Theme.caption(11))
                         .foregroundColor(Theme.subink)
                         .fixedSize(horizontal: false, vertical: true)
@@ -58,44 +93,45 @@ struct GuideView: View {
         }
     }
 
-    private var installCard: some View {
-        Card(padding: 17) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Theme.accentSoft)
-                            .frame(width: 28, height: 28)
-                        Image(systemName: "terminal")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(Theme.accent)
-                    }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("맥에 도구 설치")
-                            .font(Theme.heading(13))
-                            .foregroundColor(Theme.ink)
-                        Text(model.installSummary)
-                            .font(Theme.caption(10.5))
-                            .foregroundColor(Theme.subink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+    private var toolsCard: some View {
+        Card(padding: 16) {
+            HStack(spacing: 11) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(model.tools.isReady ? Theme.accentSoft : Theme.warning.opacity(0.12))
+                        .frame(width: 29, height: 29)
+                    Image(systemName: model.tools.isReady ? "shippingbox" : "exclamationmark.triangle")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(model.tools.isReady ? Theme.accent : Theme.warning)
                 }
-                CommandBox(command: model.brewInstallCommand) {
-                    model.copyToPasteboard(model.brewInstallCommand)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.tools.isReady ? "미러링 도구 내장" : "미러링 도구를 찾지 못함")
+                        .font(Theme.heading(12.5))
+                        .foregroundColor(Theme.ink)
+                    Text(toolsDetail)
+                        .font(Theme.caption(10.5))
+                        .foregroundColor(Theme.subink)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 6) {
-                    Button("터미널로 설치") { model.openInstallInTerminal() }
-                        .buttonStyle(PrimaryButtonStyle())
-                    Button("도구 다시 찾기") { model.refreshTools(userInitiated: true) }
-                        .buttonStyle(QuietButtonStyle(compact: true))
-                    Spacer(minLength: 0)
-                    Text(model.tools.pathDirectories.count > 0 ? " PATH \(model.tools.pathDirectories.count)곳 확인" : "")
-                        .font(Theme.monospacedSmall)
-                        .foregroundColor(Theme.faint)
-                }
+                Spacer(minLength: 8)
+                Button("도구 다시 찾기") { model.refreshTools(userInitiated: true) }
+                    .buttonStyle(QuietButtonStyle(compact: true))
+                Button("라이선스") { model.openLicenses() }
+                    .buttonStyle(QuietButtonStyle(compact: true))
             }
         }
     }
+
+    private var toolsDetail: String {
+        guard model.tools.isReady else {
+            return "앱 안의 adb · scrcpy를 읽지 못했습니다. 앱을 다시 받아 「응용 프로그램」에 넣어 주세요."
+        }
+        let adb = model.tools.adbVersion ?? "adb"
+        let scrcpy = model.tools.scrcpyVersion ?? "scrcpy \(DroidQRVersion.bundledScrcpyVersion)"
+        return "\(adb) · \(scrcpy) — 앱 안에서 바로 실행됩니다."
+    }
+
+    // MARK: 단계
 
     private func sectionCard(_ section: SetupSection, tag: String) -> some View {
         Card(padding: 17) {
@@ -176,6 +212,8 @@ struct GuideView: View {
         }
     }
 
+    // MARK: 막힐 때
+
     private var troubleCard: some View {
         Card(padding: 17) {
             VStack(alignment: .leading, spacing: 9) {
@@ -188,10 +226,10 @@ struct GuideView: View {
                         .foregroundColor(Theme.ink)
                 }
                 troubleRow("폰이 목록에 안 보여요", "폰과 맥이 같은 와이파이인지, VPN이 켜져 있지 않은지 확인하세요. 공유기의 「기기 간 통신 차단(AP 격리)」이 켜져 있으면 QR 페어링이 되지 않습니다.")
-                troubleRow("페어링이 실패해요", "폰의 무선 디버깅을 껐다 켜고 「QR 새로 만들기」로 다시 스캔하세요. 화면이 꺼지면 페어링 광고도 멈춥니다.")
-                troubleRow("USB로는 되는데 무선이 안 돼요", "USB 디버깅(보안 설정)을 켜고, 개발자 옵션의 무선 디버깅에서 「이 네트워크에서 항상 허용」을 체크하세요.")
+                troubleRow("연결이 됐다가 끊기고 주소가 바뀌어요", "「새로고침」을 누르면 mDNS로 바뀐 포트를 찾아 다시 붙습니다. 계속되면 무선 디버깅이 저절로 꺼지는지 확인하세요 — Wi-Fi를 「기기 MAC 사용」으로, 절전 끄기(처음 설정 ⑥⑦).")
+                troubleRow("글자가 안 들어가요", "연결 옵션의 키보드를 「SDK (안정 호환)」으로 바꿔 보세요. UHID는 폰에 따라 글자 입력이 멈출 수 있습니다.")
                 troubleRow("한/영이 안 바뀌어요", "미러링 창에서 Shift+Space. Gboard › 물리 키보드 › 입력 언어 전환에서 단축키를 확인하세요.")
-                troubleRow("scrcpy 창이 바로 닫혀요", "~/.config/scrcpy 또는 앱의 기록을 확인하세요. 폰에 「USB 디버깅 허용」 창이 남아 있으면 허용을 눌러야 합니다.")
+                troubleRow("scrcpy 창이 바로 닫혀요", "앱의 기록(~/Library/Logs/DroidQR/scrcpy.log)을 확인하세요. 폰에 「USB 디버깅 허용」 창이 남아 있으면 허용을 눌러야 합니다.")
             }
         }
     }
@@ -209,8 +247,12 @@ struct GuideView: View {
     }
 
     private func plainTextGuide() -> String {
-        var lines: [String] = ["DroidQR — 안드로이드 화면을 맥으로 (처음 설정)", ""]
-        for section in SetupGuide.allSections {
+        var lines: [String] = [
+            "DroidQR — 안드로이드 화면을 맥으로 (처음 설정 · \(model.deviceBrand.title))",
+            "미러링 도구는 앱에 들어 있어 맥에는 설치할 것이 없습니다.",
+            ""
+        ]
+        for section in sections {
             lines.append("[\(section.title)]")
             for step in section.steps {
                 lines.append("\(SetupGuide.circled(step.number)) \(step.title)")

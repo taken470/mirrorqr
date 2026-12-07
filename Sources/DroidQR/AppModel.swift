@@ -29,7 +29,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .connect: return "폰 화면을 맥에 띄우고 키보드로 조작합니다."
         case .pairing: return "QR 한 장으로 무선 디버깅을 연결합니다."
-        case .guide: return "폰과 맥에서 눌러야 할 곳을 번호 순서로 정리했습니다."
+        case .guide: return "폰에서 눌러야 할 곳을 번호 순서로 정리했습니다."
         }
     }
 }
@@ -81,6 +81,9 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(autoWireless, forKey: Keys.autoWireless) }
     }
 
+    /// 「처음 설정」 안내에 쓸 기종. 기기를 알아보면 자동으로 맞춰 준다.
+    @Published private(set) var deviceBrand: DeviceBrand = .other
+
     @Published private(set) var mirrorState: MirrorState = .idle
     @Published private(set) var credentials = PairingCredentials(serviceName: QRPayload.servicePrefix + "0000", password: "0000000000")
     @Published private(set) var qrImage: NSImage?
@@ -111,9 +114,12 @@ final class AppModel: ObservableObject {
         static let turnScreenOff = "droidqr.turnScreenOff"
         static let alwaysOnTop = "droidqr.alwaysOnTop"
         static let stayAwake = "droidqr.stayAwake"
+        static let keyboardMode = "droidqr.keyboardMode"
         static let autoWireless = "droidqr.autoWireless"
         static let lastDevice = "droidqr.lastDevice"
         static let didPair = "droidqr.hasPairedBefore"
+        static let brand = "droidqr.deviceBrand"
+        static let brandChosen = "droidqr.deviceBrandChosen"
     }
 
     init(preview: Bool = false) {
@@ -155,18 +161,41 @@ final class AppModel: ObservableObject {
                 self.isBusy = false
                 self.updateCommandPreview()
                 if userInitiated {
-                    self.showToast(environment.isReady
-                        ? "adb · scrcpy를 찾았습니다"
-                        : "도구가 아직 없습니다 — 설치 안내를 확인해 주세요")
+                    if !environment.isReady {
+                        self.showToast("미러링 도구를 찾지 못했습니다 — 앱을 다시 받아 주세요")
+                    } else if environment.usesBundledTools {
+                        self.showToast("앱에 들어 있는 도구로 연결할 준비가 됐습니다")
+                    } else {
+                        self.showToast("adb · scrcpy를 찾았습니다")
+                    }
                 }
                 self.refreshDevices(connectWireless: false, announce: false)
             }
         }
     }
 
-    var adbLabel: String { tools.adbPath ?? "없음" }
-    var scrcpyLabel: String { tools.scrcpyPath ?? "없음" }
+    var adbLabel: String { tools.adbLocationLabel }
+    var scrcpyLabel: String { tools.scrcpyLocationLabel }
     var hasPairedBefore: Bool { defaults.bool(forKey: Keys.didPair) }
+
+    // MARK: - 기종
+
+    func selectBrand(_ brand: DeviceBrand) {
+        deviceBrand = brand
+        defaults.set(brand.rawValue, forKey: Keys.brand)
+        defaults.set(true, forKey: Keys.brandChosen)
+    }
+
+    /// 기기 모델명으로 기종을 짐작한다. 사용자가 직접 고른 적이 있으면 건드리지 않는다.
+    private func guessBrandIfNeeded() {
+        guard !defaults.bool(forKey: Keys.brandChosen) else { return }
+        guard let model = currentDevice?.model, !model.isEmpty else { return }
+        let guessed = DeviceBrand.guess(model: model)
+        if guessed != deviceBrand {
+            deviceBrand = guessed
+            defaults.set(guessed.rawValue, forKey: Keys.brand)
+        }
+    }
 
     // MARK: - 기기
 
@@ -186,34 +215,50 @@ final class AppModel: ObservableObject {
     func refreshDevices(connectWireless: Bool = false, announce: Bool = true) {
         guard let adbPath = tools.adbPath else {
             devices = []
-            if announce { showToast("adb가 없습니다 — 처음 설정을 확인해 주세요") }
+            if announce { showToast("미러링 도구를 찾지 못했습니다 — 앱을 다시 설치해 주세요") }
             return
         }
         if isBusy { return }
         isBusy = true
         let shouldConnect = connectWireless
+        let auto = autoWireless
 
         DispatchQueue.global(qos: .userInitiated).async {
             let client = AdbClient(path: adbPath)
             var list = client.devices()
             var connects = client.mdnsServices().filter { $0.isConnect }
+            var plan = DeviceRecovery.plan(devices: list, services: connects)
+            var notes: [String] = []
 
-            if shouldConnect {
-                for service in connects where !list.contains(where: { $0.id == service.endpoint.text }) {
-                    let output = client.connect(service.endpoint)
-                    DispatchQueue.main.async {
-                        self.appendLog("adb connect \(service.endpoint.text) — \(output)")
-                    }
+            // 1) 포트가 바뀌며 남은 offline 무선 기기를 정리한다.
+            let pruned = plan.staleSerials
+            if !pruned.isEmpty {
+                for line in client.prune(pruned) { notes.append(line) }
+                notes.append("끊긴 무선 기기 \(pruned.count)대를 목록에서 정리했습니다")
+                list = client.devices()
+                connects = client.mdnsServices().filter { $0.isConnect }
+                plan = DeviceRecovery.plan(devices: list, services: connects)
+            }
+
+            // 2) 새 포트(mDNS)로 다시 붙인다. 사용자가 새로고침을 눌렀거나,
+            //    방금 끊긴 기기를 되살릴 때, 무선 기기가 아직 하나도 없을 때.
+            let hasUsableWireless = list.contains { $0.isUsable && $0.isWireless }
+            let shouldConnectNow = shouldConnect || (auto && (!pruned.isEmpty || (list.isEmpty && !plan.connectTargets.isEmpty)))
+            if shouldConnectNow, !plan.connectTargets.isEmpty {
+                for endpoint in plan.connectTargets {
+                    let output = client.connect(endpoint)
+                    notes.append("adb connect \(endpoint.text) — \(output)")
                 }
-                if !connects.isEmpty {
-                    list = client.devices()
-                    connects = client.mdnsServices().filter { $0.isConnect }
-                }
+                list = client.devices()
+                connects = client.mdnsServices().filter { $0.isConnect }
             }
 
             let foundDevices = list
             let foundConnects = connects
+            let didPrune = !pruned.isEmpty
+            let recovered = hasUsableWireless == false && foundDevices.contains { $0.isUsable }
             DispatchQueue.main.async {
+                for note in notes { self.appendLog(note) }
                 self.devices = foundDevices
                 self.discoveredConnects = foundConnects
                 self.isBusy = false
@@ -221,7 +266,11 @@ final class AppModel: ObservableObject {
                 if case .scanning = self.mirrorState {
                     self.mirrorState = foundDevices.isEmpty ? .idle : .ready
                 }
-                if announce {
+                if didPrune {
+                    self.showToast(recovered
+                        ? "바뀐 포트로 다시 연결했습니다"
+                        : "무선 연결이 끊겼습니다 — 폰의 무선 디버깅을 껐다 켜 주세요")
+                } else if announce {
                     self.showToast(foundDevices.isEmpty
                         ? "폰을 찾지 못했습니다 — USB 연결이나 QR 페어링을 확인해 주세요"
                         : "기기 \(foundDevices.count)대를 찾았습니다")
@@ -233,19 +282,24 @@ final class AppModel: ObservableObject {
     private func reconcileSelection() {
         let usable = devices.filter { $0.isUsable }
         if let selectedDeviceID, devices.contains(where: { $0.id == selectedDeviceID }) {
+            guessBrandIfNeeded()
             return
         }
-        if let last = defaults.string(forKey: Keys.lastDevice),
-           let match = usable.first(where: { $0.id == last }) {
-            selectedDeviceID = match.id
+        let preferred = defaults.string(forKey: Keys.lastDevice)
+        if let best = DeviceRecovery.bestDevice(in: devices, preferredSerial: preferred) {
+            selectedDeviceID = best.id
+            if best.id != preferred {
+                defaults.set(best.id, forKey: Keys.lastDevice)
+            }
             updateCommandPreview()
+            guessBrandIfNeeded()
+            if mirrorState == .idle { mirrorState = .ready }
             return
         }
-        selectedDeviceID = usable.first?.id ?? devices.first?.id
-        if !usable.isEmpty, mirrorState == .idle {
-            mirrorState = .ready
-        }
+        selectedDeviceID = devices.first?.id
         updateCommandPreview()
+        guessBrandIfNeeded()
+        _ = usable
     }
 
     // MARK: - 미러링
@@ -257,7 +311,7 @@ final class AppModel: ObservableObject {
         }
         guard let scrcpy = tools.scrcpyPath else {
             section = .guide
-            showToast("scrcpy가 필요합니다 — 설치 안내를 열었습니다")
+            showToast("미러링 도구를 찾지 못했습니다 — 앱을 다시 받아 주세요")
             return
         }
         guard let device = currentDevice else {
@@ -273,17 +327,39 @@ final class AppModel: ObservableObject {
         let adbPath = tools.adbPath
         let options = self.options
         let serial = device.id
-        let isWireless = device.isWireless
+        let needsRecovery = !device.isUsable
 
         DispatchQueue.global(qos: .userInitiated).async {
-            if isWireless, let endpoint = Endpoint.parse(serial) {
-                let output = AdbClient(path: adbPath).connect(endpoint)
-                DispatchQueue.main.async {
-                    self.appendLog("adb connect \(endpoint.text) — \(output)")
+            let client = AdbClient(path: adbPath)
+            var targetSerial = serial
+            var notes: [String] = []
+
+            if needsRecovery {
+                // offline 으로 남은 주소 대신 mDNS 가 알려 준 새 포트로 붙는다.
+                let result = client.recoverWireless(preferredSerial: serial)
+                notes.append(contentsOf: result.notes)
+                if let recovered = result.device {
+                    targetSerial = recovered.id
+                }
+            } else if let endpoint = Endpoint.parse(serial) {
+                let output = client.connect(endpoint)
+                notes.append("adb connect \(endpoint.text) — \(output)")
+                if let refreshed = client.devices().first(where: { $0.id == serial }), !refreshed.isUsable {
+                    let result = client.recoverWireless(preferredSerial: serial)
+                    notes.append(contentsOf: result.notes)
+                    if let recovered = result.device {
+                        targetSerial = recovered.id
+                    }
                 }
             }
+
+            let finishedNotes = notes
             DispatchQueue.main.async {
-                self.launchScrcpy(scrcpy: scrcpy, adbPath: adbPath, serial: serial, options: options)
+                for note in finishedNotes { self.appendLog(note) }
+                if let recovered = self.devices.first(where: { $0.id == targetSerial }) {
+                    self.selectedDeviceID = recovered.id
+                }
+                self.launchScrcpy(scrcpy: scrcpy, adbPath: adbPath, serial: targetSerial, options: options)
             }
         }
     }
@@ -304,6 +380,10 @@ final class AppModel: ObservableObject {
             environment["ADB"] = adbPath
             let adbDirectory = URL(fileURLWithPath: adbPath).deletingLastPathComponent().path
             if !pathParts.contains(adbDirectory) { pathParts.insert(adbDirectory, at: 0) }
+        }
+        // 앱에 넣어 둔 scrcpy-server 를 쓰게 한다 (다른 맥에 server 가 없어도 된다).
+        if let server = tools.scrcpyServerPath {
+            environment["SCRCPY_SERVER_PATH"] = server
         }
         environment["PATH"] = pathParts.joined(separator: ":")
         process.environment = environment
@@ -461,8 +541,8 @@ final class AppModel: ObservableObject {
             return
         }
         guard let adbPath = tools.adbPath else {
-            phase = .failed("adb가 설치되어 있지 않습니다")
-            pairingNote = "처음 설정에서 adb 설치를 먼저 마쳐 주세요."
+            phase = .failed("adb가 준비되어 있지 않습니다")
+            pairingNote = "앱을 다시 설치하면 함께 들어 있는 adb로 바로 됩니다."
             return
         }
         phase = .pairing(endpoint.text)
@@ -537,52 +617,25 @@ final class AppModel: ObservableObject {
         attemptPair(endpoint, code: manualCode, source: "직접 입력")
     }
 
-    // MARK: - 설치 안내
+    // MARK: - 라이선스 · 공용
 
-    var brewInstallCommand: String { "brew install scrcpy android-platform-tools" }
-
-    var installSummary: String {
-        tools.hasHomebrew
-            ? "이 맥에는 Homebrew가 있어요. 한 줄이면 설치됩니다."
-            : "Homebrew가 없어요. 아래 설치 스크립트가 Homebrew부터 함께 설치합니다."
-    }
-
-    var installScript: String {
-        var lines: [String] = []
-        lines.append("#!/bin/zsh")
-        lines.append("# DroidQR — 미러링에 필요한 adb · scrcpy 설치")
-        lines.append("echo \"DroidQR: 미러링에 필요한 adb · scrcpy를 설치합니다.\"")
-        lines.append("if ! command -v brew >/dev/null 2>&1; then")
-        lines.append("  if [ -x /opt/homebrew/bin/brew ]; then eval \"$(/opt/homebrew/bin/brew shellenv)\"")
-        lines.append("  elif [ -x /usr/local/bin/brew ]; then eval \"$(/usr/local/bin/brew shellenv)\"")
-        lines.append("  else")
-        lines.append("    echo \"Homebrew가 없어 먼저 설치합니다. 맥 비밀번호를 물을 수 있습니다.\"")
-        lines.append("    /bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"")
-        lines.append("    if [ -x /opt/homebrew/bin/brew ]; then eval \"$(/opt/homebrew/bin/brew shellenv)\"; fi")
-        lines.append("  fi")
-        lines.append("fi")
-        lines.append("brew install scrcpy android-platform-tools")
-        lines.append("echo")
-        lines.append("echo \"설치가 끝났습니다. DroidQR 창에서 「도구 다시 찾기」를 눌러 주세요.\"")
-        lines.append("read -n 1 -s -r -p \"아무 키나 누르면 창이 닫힙니다.\"")
-        return lines.joined(separator: "\n") + "\n"
-    }
-
-    func openInstallInTerminal() {
-        AppPaths.ensure(AppPaths.supportDirectory)
-        let url = AppPaths.supportDirectory.appendingPathComponent("install-tools.command")
-        do {
-            try installScript.write(to: url, atomically: true, encoding: .utf8)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-            if !NSWorkspace.shared.open(url) {
-                showToast("터미널을 열지 못했습니다 — 명령을 복사해 직접 붙여 넣어 주세요")
-            }
-        } catch {
-            showToast("설치 스크립트를 만들지 못했습니다")
+    /// 앱에 들어 있는 adb · scrcpy 의 오픈소스 고지 문서를 연다.
+    func openLicenses() {
+        var candidates: [String] = []
+        if let bundled = tools.bundledDirectory {
+            candidates.append(BundledTools.licensesPath(in: bundled))
         }
-    }
+        if let resources = Bundle.main.resourceURL {
+            candidates.append(resources.appendingPathComponent("LICENSES.txt").path)
+        }
+        candidates.append(AppPaths.supportDirectory.appendingPathComponent("LICENSES.txt").path)
 
-    // MARK: - 공용
+        for path in candidates where FileManager.default.fileExists(atPath: path) {
+            NSWorkspace.shared.open(URL(fileURLWithPath: path))
+            return
+        }
+        showToast("라이선스 문서를 찾지 못했습니다")
+    }
 
     func copyToPasteboard(_ text: String) {
         NSPasteboard.general.clearContents()
@@ -610,16 +663,19 @@ final class AppModel: ObservableObject {
         defaults.set(options.turnScreenOff, forKey: Keys.turnScreenOff)
         defaults.set(options.alwaysOnTop, forKey: Keys.alwaysOnTop)
         defaults.set(options.stayAwake, forKey: Keys.stayAwake)
+        defaults.set(options.keyboardMode.rawValue, forKey: Keys.keyboardMode)
     }
 
     private func loadSettings() {
         options = ScrcpyOptions(
             turnScreenOff: defaults.object(forKey: Keys.turnScreenOff) as? Bool ?? false,
             alwaysOnTop: defaults.object(forKey: Keys.alwaysOnTop) as? Bool ?? true,
-            stayAwake: defaults.object(forKey: Keys.stayAwake) as? Bool ?? true
+            stayAwake: defaults.object(forKey: Keys.stayAwake) as? Bool ?? true,
+            keyboardMode: KeyboardMode(rawValue: defaults.string(forKey: Keys.keyboardMode) ?? "") ?? .uhid
         )
         autoWireless = defaults.object(forKey: Keys.autoWireless) as? Bool ?? true
         selectedDeviceID = defaults.string(forKey: Keys.lastDevice)
+        deviceBrand = DeviceBrand(rawValue: defaults.string(forKey: Keys.brand) ?? "") ?? .other
     }
 
     func updateCommandPreview() {
@@ -642,24 +698,28 @@ final class AppModel: ObservableObject {
     }
 
     private func configurePreview() {
+        let toolsDirectory = "/Applications/DroidQR.app/Contents/Resources/tools"
         tools = ToolEnvironment(
-            adbPath: "/opt/homebrew/bin/adb",
-            scrcpyPath: "/opt/homebrew/bin/scrcpy",
-            brewPath: "/opt/homebrew/bin/brew",
+            adbPath: "\(toolsDirectory)/adb",
+            scrcpyPath: "\(toolsDirectory)/scrcpy",
+            scrcpyServerPath: "\(toolsDirectory)/scrcpy-server",
             adbVersion: "Android Debug Bridge version 1.0.41",
-            scrcpyVersion: "scrcpy 3.1.1"
+            scrcpyVersion: "scrcpy 5.0.1",
+            pathDirectories: [toolsDirectory, "/usr/bin", "/bin"],
+            bundledDirectory: toolsDirectory
         )
         devices = [
-            AdbDevice(id: "192.168.0.42:37123", state: "device", model: "SM_G973N", product: "beyond1q", transportID: 2),
-            AdbDevice(id: "R58M12ABCDE", state: "device", model: "Pixel_8", product: "shiba", transportID: 1)
+            AdbDevice(id: "192.168.0.126:45337", state: "device", model: "2311DRK48G", product: "duchamp", transportID: 2),
+            AdbDevice(id: "R58M12ABCDE", state: "device", model: "SM_G973N", product: "beyond1q", transportID: 1)
         ]
-        selectedDeviceID = "192.168.0.42:37123"
+        selectedDeviceID = "192.168.0.126:45337"
         mirrorState = .ready
+        deviceBrand = .xiaomi
         credentials = PairingCredentials(serviceName: "DroidQR-4821", password: "k7mq3f9tz2")
-        phase = .found("192.168.0.42:37123")
+        phase = .found("192.168.0.126:45337")
         pairingNote = "폰을 찾았습니다. 잠시만 기다리면 자동으로 페어링됩니다."
-        discoveredPairs = [BonjourInstance(name: "DroidQR-4821", endpoint: Endpoint(host: "192.168.0.42", port: 37123))]
-        discoveredConnects = [MdnsService(name: "adb-R58M12ABCDE", type: "_adb-tls-connect._tcp", endpoint: Endpoint(host: "192.168.0.42", port: 42117))]
+        discoveredPairs = [BonjourInstance(name: "DroidQR-4821", endpoint: Endpoint(host: "192.168.0.126", port: 37123))]
+        discoveredConnects = [MdnsService(name: "adb-R58M12ABCDE", type: "_adb-tls-connect._tcp", endpoint: Endpoint(host: "192.168.0.126", port: 45337))]
         logLines = [
             "11:02:13  adb devices — 2대 발견",
             "11:02:40  scrcpy 실행 — scrcpy --keyboard=uhid --always-on-top --stay-awake"

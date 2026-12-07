@@ -4,3 +4,5 @@ build/AppIcon.iconset/
 build/AppIcon-preview.png
 .DS_Store
 *.xcuserstate
+
+build/.tools-cache/

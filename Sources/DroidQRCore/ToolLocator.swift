@@ -2,20 +2,32 @@ import Foundation
 
 /// adb · scrcpy · Homebrew 를 어디서 찾을지 정한다.
 ///
-/// 특정 맥·특정 경로에 묶이지 않도록 로그인 셸의 PATH 를 먼저 보고,
-/// 그다음 Homebrew(애플 실리콘·인텔), MacPorts, Android SDK 기본 위치를 차례로 본다.
+/// 1순위는 앱 번들에 넣어 둔 도구(`Contents/Resources/tools`)다.
+/// 그다음 로그인 셸 PATH, Homebrew(애플 실리콘·인텔), MacPorts, Android SDK 순서로 본다.
 public enum ToolSearch {
     public static let homebrewAppleSilicon = "/opt/homebrew/bin"
     public static let homebrewIntel = "/usr/local/bin"
     public static let macPorts = "/opt/local/bin"
 
     /// 실행 파일 이름(adb, scrcpy, brew)에 대한 후보 경로 목록. 중복은 순서를 지켜 제거한다.
-    public static func candidatePaths(for tool: String, home: String, pathDirectories: [String]) -> [String] {
+    /// `bundledDirectory` 를 주면 그 안의 파일을 가장 먼저 본다.
+    public static func candidatePaths(
+        for tool: String,
+        home: String,
+        pathDirectories: [String],
+        bundledDirectory: String? = nil
+    ) -> [String] {
         var candidates: [String] = []
         func add(_ path: String) {
             let normalized = (path as NSString).standardizingPath
             guard !normalized.isEmpty, !candidates.contains(normalized) else { return }
             candidates.append(normalized)
+        }
+
+        if let bundledDirectory, !bundledDirectory.isEmpty {
+            for candidate in BundledTools.candidates(named: tool, in: bundledDirectory) {
+                add(candidate)
+            }
         }
 
         for directory in pathDirectories {

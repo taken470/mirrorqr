@@ -1,0 +1,58 @@
+DroidQR — 오픈소스 고지 (Third-party notices)
+============================================
+
+이 앱에는 안드로이드 폰을 연결하기 위한 아래 오픈소스 프로그램이 함께 들어 있습니다.
+앱 안의 「처음 설정 › 라이선스」에서 이 문서를 다시 열 수 있습니다.
+
+1) scrcpy 5.0.1
+   - 저작자: Romain Vimont / Genymobile (https://github.com/Genymobile/scrcpy)
+   - 라이선스: Apache License 2.0
+   - 이 앱에는 scrcpy 공식 macOS 정적 빌드(macOS aarch64 / x86_64)를 넣었습니다.
+     전체 라이선스 본문은 같은 폴더의 LICENSE-scrcpy.txt 에 있습니다.
+   - scrcpy 의 정적 빌드는 아래 라이브러리를 함께 링크합니다. 각 라이브러리의
+     저작권과 조건은 scrcpy 저장소의 LICENSE·빌드 스크립트와 각 프로젝트를 따릅니다.
+       · SDL2 (zlib 라이선스, https://www.libsdl.org)
+       · FFmpeg (LGPL 2.1 이상, https://ffmpeg.org — 소스는 ffmpeg.org/download.html)
+         scrcpy 공식 빌드에 사용된 FFmpeg 설정과 소스는 scrcpy 저장소의
+         .github/workflows/build_macos.sh 에서 확인할 수 있습니다.
+
+2) adb — Android Debug Bridge
+   - 저작자: Google LLC / Android Open Source Project
+   - 라이선스: Apache License 2.0 (https://android.googlesource.com/platform/packages/modules/adb)
+   - 이 앱에는 scrcpy 공식 macOS 정적 빌드에 포함된 adb(인텔·애플 실리콘 겸용)를
+     그대로 넣었습니다. adb 는 기기 연결에만 쓰이고, 폰의 화면·연락처·파일을
+     저장하거나 외부로 보내지 않습니다.
+
+3) SDL2 — zlib 라이선스 본문
+   Copyright (c) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+
+   This software is provided 'as-is', without any express or implied
+   warranty.  In no event will the authors be held liable for any damages
+   arising from the use of this software.
+
+   Permission is granted to anyone to use this software for any purpose,
+   including commercial applications, and to alter it and redistribute it
+   freely, subject to the following restrictions:
+
+   1. The origin of this software must not be misrepresented; you must not
+      claim that you wrote the original software. If you use this software
+      in a product, an acknowledgment in the product documentation would be
+      appreciated but is not required.
+   2. Altered source versions must be plainly marked as such, and must not be
+      misrepresented as being the original software.
+   3. This notice may not be removed or altered from any source distribution.
+
+4) Apache License 2.0
+   전체 본문은 같은 폴더의 LICENSE-scrcpy.txt 를 참고하세요.
+   (Apache License, Version 2.0, January 2004 — http://www.apache.org/licenses/)
+
+5) FFmpeg — LGPL 2.1 이상
+   이 앱은 FFmpeg 를 수정하지 않고 scrcpy 공식 정적 빌드에 포함된 그대로 배포합니다.
+   FFmpeg 소스: https://ffmpeg.org/download.html
+   LGPL 2.1 전체 본문: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+DroidQR 자체
+-------------
+   © 2026 연화사진관 (일산 대화역). 이 앱은 폰 화면을 맥에 띄우고 맥 키보드로
+   입력하기 위한 개인용 도구입니다. 설정값(토글·마지막 기기)만 이 맥의
+   UserDefaults 에 저장하며, 미러링 기록은 ~/Library/Logs/DroidQR/scrcpy.log 에 남습니다.

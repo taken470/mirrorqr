@@ -425,3 +425,111 @@ struct ToastView: View {
         .shadow(color: Color.black.opacity(0.12), radius: 14, x: 0, y: 6)
     }
 }
+
+// MARK: - 고르기 (키보드 방식 · 기종)
+
+/// 두세 개 중 하나를 고르는 작은 칩. 선택되면 강조색으로 채운다.
+struct ChoiceChip: View {
+    let title: String
+    var caption: String? = nil
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 1) {
+                Text(title)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(isSelected ? Theme.accent : Theme.subink)
+                    .lineLimit(1)
+                if let caption {
+                    Text(caption)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(isSelected ? Theme.accent.opacity(0.85) : Theme.faint)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, caption == nil ? 5 : 4)
+            .background(
+                RoundedRectangle(cornerRadius: 7.5, style: .continuous)
+                    .fill(isSelected ? Theme.accentSoft : Theme.softFill.opacity(0.55))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 7.5, style: .continuous)
+                    .strokeBorder(isSelected ? Theme.accent.opacity(0.42) : Theme.stroke, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+}
+
+/// 기종 고르기 — 아이콘 + 이름.
+struct BrandChip: View {
+    let brand: DeviceBrand
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: brand.symbol)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundColor(isSelected ? Theme.accent : Theme.faint)
+                Text(brand.title)
+                    .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
+                    .foregroundColor(isSelected ? Theme.ink : Theme.subink)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundColor(Theme.accent)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                    .fill(isSelected ? Theme.accentSoft : Theme.softFill.opacity(0.5))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                    .strokeBorder(isSelected ? Theme.accent.opacity(0.42) : Theme.stroke, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+}
+
+/// 한 줄 팁 — 작고 조용하게.
+struct TipLine: View {
+    let symbol: String
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.system(size: 8.5, weight: .semibold))
+                .foregroundColor(Theme.accent)
+            Text(text)
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundColor(Theme.subink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.9)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3.5)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Theme.accentSoft.opacity(0.7))
+        )
+    }
+}

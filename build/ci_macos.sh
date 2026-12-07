@@ -1,6 +1,11 @@
 #!/bin/bash
 # DroidQR — macOS .app / .zip / .dmg 빌드·점검 (GitHub Actions macos-latest 용)
 #   bash build/ci_macos.sh
+#
+# v1.1.0 부터 adb · scrcpy 를 앱 번들(Contents/Resources/tools)에 넣는다.
+#   - scrcpy 공식 macOS 정적 빌드(+ 함께 들어 있는 adb)를 내려받아 사용한다.
+#     → Homebrew·/opt/homebrew 의존성이 0. 깨끗한 맥에서도 .dmg 하나로 실행된다.
+#   - arm64 · x86_64 두 벌을 받아 lipo 로 합치고, 실패하면 아키텍처별 파일로 둔다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -10,13 +15,21 @@ BUILD_NUMBER="$(sed -n 's/.*static let build = "\([^"]*\)".*/\1/p' Sources/Droid
 BUNDLE_ID="$(sed -n 's/.*static let bundleIdentifier = "\([^"]*\)".*/\1/p' Sources/DroidQRCore/Version.swift | head -1)"
 [ -n "$VERSION" ] || { echo "버전을 읽지 못했습니다 (Version.swift)"; exit 1; }
 
+SCRCPY_VERSION="5.0.1"
+SCRCPY_AARCH64_SHA="33611e51977a8289e2e124b220f727895181ef2eb9060e0987a4dc2db9cf0d6b"
+SCRCPY_X86_64_SHA="31a5467a9e907f162b093267cbbab1276b15c6e709c2ea8159566a8d165beb50"
+SCRCPY_BASE="https://github.com/Genymobile/scrcpy/releases/download/v${SCRCPY_VERSION}"
+
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
+TOOLS="$APP/Contents/Resources/tools"
+CACHE="build/.tools-cache"
 rm -rf "$DIST" build/AppIcon.iconset
-mkdir -p "$DIST/shots"
+mkdir -p "$DIST/shots" "$CACHE"
 
 echo "::group::환경"
 sw_vers || true
+uname -m
 swift --version
 xcodebuild -version || true
 echo "버전: $VERSION build $BUILD_NUMBER · 번들: $BUNDLE_ID"
@@ -112,25 +125,129 @@ PLIST
 plutil -lint "$APP/Contents/Info.plist"
 echo "::endgroup::"
 
+echo "::group::내장 도구 (adb · scrcpy $SCRCPY_VERSION)"
+mkdir -p "$TOOLS"
+A_TGZ="$CACHE/scrcpy-aarch64-v$SCRCPY_VERSION.tar.gz"
+X_TGZ="$CACHE/scrcpy-x86_64-v$SCRCPY_VERSION.tar.gz"
+fetch() {
+  local url="$1" out="$2"
+  if [ ! -s "$out" ]; then
+    curl -fsSL --retry 3 --retry-delay 2 -o "$out" "$url"
+  fi
+}
+fetch "$SCRCPY_BASE/scrcpy-macos-aarch64-v$SCRCPY_VERSION.tar.gz" "$A_TGZ"
+fetch "$SCRCPY_BASE/scrcpy-macos-x86_64-v$SCRCPY_VERSION.tar.gz" "$X_TGZ"
+echo "$SCRCPY_AARCH64_SHA  $A_TGZ" | shasum -a 256 -c -
+echo "$SCRCPY_X86_64_SHA  $X_TGZ" | shasum -a 256 -c -
+
+A_DIR="$CACHE/aarch64"
+X_DIR="$CACHE/x86_64"
+rm -rf "$A_DIR" "$X_DIR"
+mkdir -p "$A_DIR" "$X_DIR"
+tar xzf "$A_TGZ" -C "$A_DIR" --strip-components=1
+tar xzf "$X_TGZ" -C "$X_DIR" --strip-components=1
+
+# adb (인텔·애플 실리콘 겸용 fat) · scrcpy-server(공통) · 라이선스
+cp -f "$A_DIR/adb" "$TOOLS/adb"
+cp -f "$A_DIR/scrcpy-server" "$TOOLS/scrcpy-server"
+cp -f "$A_DIR/LICENSE" "$TOOLS/LICENSE-scrcpy.txt"
+cp -f Resources/LICENSES.txt "$TOOLS/LICENSES.txt"
+chmod +x "$TOOLS/adb"
+chmod 644 "$TOOLS/scrcpy-server" "$TOOLS/LICENSE-scrcpy.txt" "$TOOLS/LICENSES.txt"
+
+# scrcpy — 두 아키텍처를 하나로 합쳐 본다. 안 되면 아키텍처별 파일로 둔다.
+if lipo -create "$A_DIR/scrcpy" "$X_DIR/scrcpy" -output "$TOOLS/scrcpy" 2>"$DIST/lipo.txt" \
+   && lipo -archs "$TOOLS/scrcpy" | grep -q arm64 \
+   && lipo -archs "$TOOLS/scrcpy" | grep -q x86_64; then
+  echo "scrcpy: 유니버설 ($(lipo -archs "$TOOLS/scrcpy"))"
+else
+  echo "lipo 합치기 실패 — 아키텍처별 파일로 넣습니다."
+  cat "$DIST/lipo.txt" || true
+  cp -f "$A_DIR/scrcpy" "$TOOLS/scrcpy-arm64"
+  cp -f "$X_DIR/scrcpy" "$TOOLS/scrcpy-x86_64"
+  cp -f "$A_DIR/scrcpy" "$TOOLS/scrcpy"
+fi
+chmod +x "$TOOLS/scrcpy" "$TOOLS"/scrcpy-* 2>/dev/null || true
+
+echo "--- 아키텍처"
+for f in "$TOOLS/adb" "$TOOLS"/scrcpy; do
+  printf '%s: ' "$(basename "$f")"; lipo -archs "$f"
+done
+for f in "$TOOLS"/scrcpy-*; do
+  if [ -f "$f" ]; then printf '%s: ' "$(basename "$f")"; lipo -archs "$f"; fi
+done
+echo "--- 크기"
+du -sh "$TOOLS"
+ls -la "$TOOLS"
+echo "::endgroup::"
+
+echo "::group::의존성 검증 (외부 경로 0건)"
+{
+  for f in "$TOOLS/adb" "$TOOLS"/scrcpy "$TOOLS"/scrcpy-*; do
+    [ -f "$f" ] || continue
+    echo "## $(basename "$f")"
+    otool -L "$f"
+  done
+} > "$DIST/tools-otool.txt" 2>&1
+cat "$DIST/tools-otool.txt"
+
+# otool -L 의 각 의존성(탭으로 시작하는 줄)이 시스템 경로인지 확인한다.
+BAD=$(awk '/^\t/{print $1}' "$DIST/tools-otool.txt" | grep -vE '^(/usr/lib/|/System/|@)' | sort -u || true)
+if [ -n "$BAD" ]; then
+  echo "번들 밖 경로를 참조합니다:"
+  echo "$BAD"
+  exit 1
+fi
+echo "외부(Homebrew·사용자 폴더) 의존성: 0건"
+grep -c '/opt/homebrew\|/usr/local\|/Users/' "$DIST/tools-otool.txt" | sed 's/^/Homebrew·사용자 경로 언급: /' || true
+if grep -E '^\t.*(/opt/homebrew|/usr/local|/Users/)' "$DIST/tools-otool.txt"; then
+  echo "Homebrew·사용자 경로 의존성이 남아 있습니다"
+  exit 1
+fi
+echo "::endgroup::"
+
 echo "::group::서명 (ad-hoc) · 구조 점검"
+for f in "$TOOLS/adb" "$TOOLS"/scrcpy "$TOOLS"/scrcpy-*; do
+  if [ -f "$f" ]; then codesign --force --sign - --timestamp=none "$f"; fi
+done
 codesign --force --deep --sign - --timestamp=none "$APP"
 codesign --verify --strict --verbose=2 "$APP"
 codesign -dv --verbose=4 "$APP" 2>&1 | sed -n '1,10p'
+for f in "$TOOLS/adb" "$TOOLS"/scrcpy; do
+  codesign --verify --strict --verbose=2 "$f" 2>&1 | tail -1
+done
 plutil -p "$APP/Contents/Info.plist" > "$DIST/info-plist.txt"
 cat "$DIST/info-plist.txt"
 echo "::endgroup::"
 
-echo "::group::자체 점검 (실행)"
+echo "::group::자체 점검 (실행 · 내장 도구 포함)"
 "$APP/Contents/MacOS/$APP_NAME" --version | tee "$DIST/version.txt"
 "$APP/Contents/MacOS/$APP_NAME" --selftest | tee "$DIST/selftest.txt"
 grep -q "SELFTEST OK" "$DIST/selftest.txt" || { echo "자체 점검 실패"; exit 1; }
+grep -q "번들 adb 실행" "$DIST/selftest.txt" || { echo "번들 adb 실행 점검 누락"; exit 1; }
+grep -q "번들 scrcpy 실행" "$DIST/selftest.txt" || { echo "번들 scrcpy 실행 점검 누락"; exit 1; }
 
 "$APP/Contents/MacOS/$APP_NAME" --render-shots "$DIST/shots" | tee "$DIST/shots.txt"
 grep -q "SHOTS OK" "$DIST/shots.txt" || { echo "화면 캡처 실패"; exit 1; }
-for shot in 01-connect 02-pairing 03-guide 03b-guide-full; do
+for shot in 01-connect 02-pairing 03-guide 03b-guide-full-samsung 03c-guide-full-xiaomi; do
   [ -f "$DIST/shots/$shot.png" ] || { echo "샷이 없습니다: $shot.png"; exit 1; }
   sips -g pixelWidth -g pixelHeight "$DIST/shots/$shot.png" | tail -2
 done
+echo "::endgroup::"
+
+echo "::group::다른 위치·공백/한글 경로에서 실행"
+MOVE_DIR="$(mktemp -d)"
+mkdir -p "$MOVE_DIR/테스트 폴더"
+cp -R "$APP" "$MOVE_DIR/테스트 폴더/"
+MOVED="$MOVE_DIR/테스트 폴더/$APP_NAME.app"
+"$MOVED/Contents/MacOS/$APP_NAME" --version
+"$MOVED/Contents/MacOS/$APP_NAME" --selftest > "$DIST/selftest-moved.txt" 2>&1 || {
+  tail -30 "$DIST/selftest-moved.txt"; echo "다른 위치 실행 점검 실패"; exit 1;
+}
+grep -q "SELFTEST OK" "$DIST/selftest-moved.txt" || { echo "다른 위치 자체 점검 실패"; exit 1; }
+grep -E "번들 adb —|번들 scrcpy —|번들 scrcpy-server —" "$DIST/selftest-moved.txt" | tee -a "$DIST/tools.txt" || true
+echo "다른 위치에서도 내장 도구를 찾았습니다"
+rm -rf "$MOVE_DIR"
 echo "::endgroup::"
 
 echo "::group::앱 실행 점검 (--smoke)"
@@ -140,7 +257,7 @@ SMOKE_EXIT=$?
 set -e
 cat "$DIST/smoke.txt"
 if [ "$SMOKE_EXIT" = "0" ] && grep -q "SMOKE OK" "$DIST/smoke.txt"; then
-  echo "앱 실행 점검: 통과"
+  echo "앱 실행 점검: 통과" | tee -a "$DIST/tools.txt"
 else
   echo "앱 실행 점검: 실패 (exit $SMOKE_EXIT) — 창을 열 수 없는 러너일 수 있어 빌드는 계속합니다."
 fi
@@ -152,6 +269,7 @@ ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 
 STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/"
+cp -f Resources/LICENSES.txt "$STAGE/LICENSES.txt"
 ln -s /Applications "$STAGE/Applications"
 DMG="$DIST/$APP_NAME-v$VERSION.dmg"
 hdiutil create -volname "$APP_NAME $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null

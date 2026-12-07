@@ -173,14 +173,18 @@ enum Reporter {
         }
 
         model.section = .connect
-        shoot("01-connect", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
+        shoot("01-connect", size: CGSize(width: 1000, height: 760), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         model.section = .pairing
         shoot("02-pairing", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         model.section = .guide
-        shoot("03-guide", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
-        shoot("03b-guide-full", size: CGSize(width: 1000, height: 2000), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
+        model.selectBrand(.samsung)
+        shoot("03-guide", size: CGSize(width: 1000, height: 760), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
+        shoot("03b-guide-full-samsung", size: CGSize(width: 1000, height: 2300), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
+
+        model.selectBrand(.xiaomi)
+        shoot("03c-guide-full-xiaomi", size: CGSize(width: 1000, height: 2300), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         if let qr = model.qrImage, let data = Snapshot.pngData(qr) {
             try? data.write(to: url.appendingPathComponent("04-qr.png"))

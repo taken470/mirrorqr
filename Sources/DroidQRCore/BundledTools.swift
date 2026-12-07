@@ -1,0 +1,71 @@
+import Foundation
+
+/// 앱 번들 안에 함께 넣은 adb · scrcpy · scrcpy-server 를 찾는 규칙.
+///
+/// 배포본은 `DroidQR.app/Contents/Resources/tools/` 아래에 도구를 넣는다.
+///   tools/adb              (인텔·애플 실리콘 겸용 fat 바이너리)
+///   tools/scrcpy           (유니버설) 또는 tools/scrcpy-arm64 · tools/scrcpy-x86_64
+///   tools/scrcpy-server    (아키텍처 공통)
+///   tools/LICENSES.txt
+///
+/// 다른 사람 맥에서도 터미널·Homebrew 없이 `.dmg` 하나로 돌아가게 하는 것이 목적이라
+/// 번들 안의 도구를 항상 1순위로 보고, 시스템에 설치된 것은 폴백으로만 둔다.
+public enum BundledTools {
+    public static let folderName = "tools"
+    public static let adbName = "adb"
+    public static let scrcpyName = "scrcpy"
+    public static let serverName = "scrcpy-server"
+    public static let licensesName = "LICENSES.txt"
+
+    /// 실행 파일 경로에서 `.app/Contents/Resources/tools` 를 계산한다.
+    /// `/Applications/DroidQR.app/Contents/MacOS/DroidQR` → `/Applications/DroidQR.app/Contents/Resources/tools`
+    public static func directory(forExecutableAt executablePath: String) -> String? {
+        guard !executablePath.isEmpty else { return nil }
+        let executable = URL(fileURLWithPath: executablePath).standardizedFileURL
+        let contents = executable.deletingLastPathComponent().deletingLastPathComponent()
+        guard contents.lastPathComponent == "Contents" else { return nil }
+        let tools = contents
+            .appendingPathComponent("Resources", isDirectory: true)
+            .appendingPathComponent(folderName, isDirectory: true)
+            .standardizedFileURL
+        return tools.path
+    }
+
+    /// 이 맥에서 실행 중인 앱 슬라이스에 맞는 파일 이름 접미사. 앞에 오는 것을 먼저 본다.
+    public static var hostArchSuffixes: [String] {
+        #if arch(arm64)
+        return ["arm64", "aarch64"]
+        #elseif arch(x86_64)
+        return ["x86_64"]
+        #else
+        return []
+        #endif
+    }
+
+    /// `tools/` 안에서 도구를 찾을 후보 경로. 아키텍처별 파일 → 공통 파일 순서.
+    public static func candidates(named name: String, in directory: String) -> [String] {
+        var result: [String] = []
+        for suffix in hostArchSuffixes {
+            result.append("\(directory)/\(name)-\(suffix)")
+        }
+        result.append("\(directory)/\(name)")
+        return result
+    }
+
+    /// `scrcpy-server` 는 모든 아키텍처가 같은 파일을 쓴다.
+    public static func serverPath(in directory: String) -> String {
+        "\(directory)/\(serverName)"
+    }
+
+    public static func licensesPath(in directory: String) -> String {
+        "\(directory)/\(licensesName)"
+    }
+
+    /// 도구를 넣어 둔 폴더인지 (adb·scrcpy 가 실제로 있는지) 확인한다.
+    public static func isUsable(directory: String, isExecutable: (String) -> Bool) -> Bool {
+        guard !directory.isEmpty else { return false }
+        let adb = candidates(named: adbName, in: directory).first(where: isExecutable)
+        let scrcpy = candidates(named: scrcpyName, in: directory).first(where: isExecutable)
+        return adb != nil && scrcpy != nil
+    }
+}

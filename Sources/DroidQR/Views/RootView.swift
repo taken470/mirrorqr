@@ -100,11 +100,11 @@ struct SidebarView: View {
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundColor(Theme.ink)
             }
-            Text("처음 설정에서 설치하면 바로 연결됩니다.")
+            Text("앱을 다시 받아 「응용 프로그램」에 넣고 「도구 다시 찾기」를 눌러 주세요.")
                 .font(Theme.caption(10))
                 .foregroundColor(Theme.subink)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("설치 안내") {
+            Button("처음 설정") {
                 model.section = .guide
             }
             .buttonStyle(QuietButtonStyle(compact: true))
@@ -138,8 +138,8 @@ struct SidebarView: View {
                 .foregroundColor(Theme.faint)
                 .help("도구 다시 찾기")
             }
-            ToolStatusRow(name: "adb", path: model.tools.adbPath, version: model.tools.adbVersion)
-            ToolStatusRow(name: "scrcpy", path: model.tools.scrcpyPath, version: model.tools.scrcpyVersion)
+            ToolStatusRow(name: "adb", path: model.tools.adbPath, version: model.tools.adbVersion, location: model.adbLabel)
+            ToolStatusRow(name: "scrcpy", path: model.tools.scrcpyPath, version: model.tools.scrcpyVersion, location: model.scrcpyLabel)
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
@@ -195,6 +195,7 @@ struct ToolStatusRow: View {
     let name: String
     let path: String?
     let version: String?
+    var location: String? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 7) {
@@ -206,7 +207,7 @@ struct ToolStatusRow: View {
                 Text(name)
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundColor(Theme.ink)
-                Text(path ?? "찾지 못함")
+                Text(location ?? path ?? "찾지 못함")
                     .font(Theme.monospacedSmall)
                     .foregroundColor(Theme.faint)
                     .lineLimit(1)

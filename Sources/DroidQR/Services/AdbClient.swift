@@ -34,6 +34,7 @@ struct AdbClient {
         return PairingResult.parse(exitCode: result.status, output: result.output)
     }
 
+    @discardableResult
     func connect(_ endpoint: Endpoint) -> String {
         guard let result = run(["connect", endpoint.text], timeout: 12) else {
             return "adb를 찾지 못했습니다"
@@ -44,6 +45,57 @@ struct AdbClient {
     @discardableResult
     func disconnect(_ identifier: String) -> String {
         run(["disconnect", identifier], timeout: 8)?.output.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    /// 끊긴 채로 남은 무선 주소를 adb 목록에서 지운다. 로그에 남길 한 줄씩 돌려준다.
+    func prune(_ serials: [String]) -> [String] {
+        serials.map { identifier in
+            let output = disconnect(identifier)
+            return output.isEmpty
+                ? "adb disconnect \(identifier)"
+                : "adb disconnect \(identifier) — \(output)"
+        }
+    }
+
+    /// 무선 연결이 꼬였을 때(포트 변경·offline 잔존) 한 번에 되살린다.
+    /// 1) offline 무선 기기를 정리하고 2) mDNS 가 알려 준 새 포트로 다시 붙인다.
+    func recoverWireless(preferredSerial: String?) -> (device: AdbDevice?, notes: [String]) {
+        var notes: [String] = []
+        var list = devices()
+        var services = mdnsServices().filter { $0.isConnect }
+
+        let stale = DeviceRecovery.staleWirelessSerials(in: list)
+        if !stale.isEmpty {
+            notes.append(contentsOf: prune(stale))
+            notes.append("끊긴 무선 기기 \(stale.count)대를 목록에서 정리했습니다")
+            list = devices()
+            services = mdnsServices().filter { $0.isConnect }
+        }
+
+        var targets = DeviceRecovery.connectTargets(devices: list, services: services)
+        if let preferredSerial,
+           let replacement = DeviceRecovery.replacement(for: preferredSerial, services: services),
+           !list.contains(where: { $0.id == replacement.text && $0.isUsable }),
+           !targets.contains(where: { $0.text == replacement.text }) {
+            targets.insert(replacement, at: 0)
+        }
+        if targets.isEmpty, let preferredSerial,
+           let endpoint = Endpoint.parse(preferredSerial),
+           !list.contains(where: { $0.id == preferredSerial }) {
+            // mDNS 광고가 없어도 마지막 주소로 한 번 시도한다.
+            targets.append(endpoint)
+        }
+
+        for endpoint in targets {
+            let output = connect(endpoint)
+            notes.append("adb connect \(endpoint.text) — \(output)")
+        }
+        if !targets.isEmpty {
+            // adb connect 직후에는 기기 상태가 바로 반영되지 않는다.
+            Thread.sleep(forTimeInterval: 0.5)
+            list = devices()
+        }
+        return (DeviceRecovery.bestDevice(in: list, preferredSerial: preferredSerial), notes)
     }
 
     func modelName(of identifier: String) -> String? {

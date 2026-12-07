@@ -4,6 +4,7 @@ import XCTest
 final class ConfigTests: XCTestCase {
     func testScrcpyArguments() {
         let options = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: true, stayAwake: true)
+        XCTAssertEqual(options.keyboardMode, .uhid)
         XCTAssertEqual(
             options.arguments(serial: "192.168.0.42:37123"),
             ["--keyboard=uhid", "--always-on-top", "--stay-awake", "--serial=192.168.0.42:37123"]
@@ -18,7 +19,19 @@ final class ConfigTests: XCTestCase {
             ["--keyboard=uhid", "--turn-screen-off", "--always-on-top", "--stay-awake"]
         )
         XCTAssertTrue(all.summary().contains("키보드 UHID"))
-        XCTAssertTrue(all.commandLine(executable: "/opt/homebrew/bin/scrcpy").hasSuffix("--stay-awake"))
+        XCTAssertTrue(all.commandLine(executable: "/Applications/DroidQR.app/Contents/Resources/tools/scrcpy").hasSuffix("--stay-awake"))
+    }
+
+    func testScrcpyKeyboardModeSwitch() {
+        let sdk = ScrcpyOptions(keyboardMode: .sdk)
+        XCTAssertEqual(sdk.arguments(serial: "1.2.3.4:5555").first, "--keyboard=sdk")
+        XCTAssertTrue(sdk.commandLine().contains("--keyboard=sdk"))
+        XCTAssertTrue(sdk.summary().contains("SDK"))
+        XCTAssertEqual(KeyboardMode.uhid.flagValue, "uhid")
+        XCTAssertEqual(KeyboardMode.sdk.flagValue, "sdk")
+        XCTAssertEqual(KeyboardMode.allCases.count, 2)
+        XCTAssertFalse(KeyboardMode.uhid.shortLabel.isEmpty)
+        XCTAssertFalse(KeyboardMode.sdk.detail.isEmpty)
     }
 
     func testToolSearchCandidates() {
@@ -37,6 +50,19 @@ final class ConfigTests: XCTestCase {
         let scrcpy = ToolSearch.candidatePaths(for: "scrcpy", home: "/Users/yeonhwa", pathDirectories: [])
         XCTAssertEqual(scrcpy.first, "/opt/homebrew/bin/scrcpy")
         XCTAssertFalse(scrcpy.contains { $0.contains("platform-tools") })
+    }
+
+    func testBundledToolsComeFirst() {
+        let directory = "/Applications/DroidQR.app/Contents/Resources/tools"
+        let candidates = ToolSearch.candidatePaths(
+            for: "scrcpy",
+            home: "/Users/yeonhwa",
+            pathDirectories: ["/usr/bin"],
+            bundledDirectory: directory
+        )
+        XCTAssertEqual(candidates.first, "\(directory)/scrcpy")
+        XCTAssertTrue(candidates.contains("/opt/homebrew/bin/scrcpy"), "시스템 설치는 폴백으로 남는다")
+        XCTAssertEqual(Set(candidates).count, candidates.count, "중복이 없어야 함")
     }
 
     func testFirstExecutable() {
@@ -67,24 +93,41 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(SetupGuide.circled(10), "⑩")
         XCTAssertEqual(SetupGuide.circled(20), "⑳")
         XCTAssertEqual(SetupGuide.circled(21), "(21)")
-        XCTAssertTrue(SetupGuide.isNumberingContinuous(SetupGuide.allSections))
-        XCTAssertEqual(SetupGuide.stepCount, 14)
-        XCTAssertEqual(SetupGuide.phoneSections.reduce(0) { $0 + $1.steps.count }, 11)
-        XCTAssertEqual(SetupGuide.macSections.reduce(0) { $0 + $1.steps.count }, 3)
+        for brand in DeviceBrand.allCases {
+            let sections = SetupGuide.sections(for: brand)
+            XCTAssertTrue(SetupGuide.isNumberingContinuous(sections), "\(brand) 번호 연속")
+            XCTAssertEqual(SetupGuide.stepCount(for: brand), 12, "\(brand) 단계 수")
+            XCTAssertTrue(sections.allSatisfy { !$0.steps.isEmpty })
+        }
     }
 
     func testSetupGuideCoversRequiredItems() {
-        let text = SetupGuide.allSections
-            .flatMap { section in section.steps.map { "\($0.title) \($0.detail) \($0.path ?? "") \($0.command ?? "")" } }
-            .joined(separator: "\n")
+        let text = guideText(for: .samsung) + "\n" + guideText(for: .xiaomi) + "\n" + guideText(for: .other)
         XCTAssertTrue(text.contains("빌드번호"))
+        XCTAssertTrue(text.contains("OS 버전"))
         XCTAssertTrue(text.contains("7번"))
         XCTAssertTrue(text.contains("USB 디버깅"))
         XCTAssertTrue(text.contains("보안 설정"))
         XCTAssertTrue(text.contains("무선 디버깅"))
         XCTAssertTrue(text.contains("빠른 설정"))
         XCTAssertTrue(text.contains("Shift+Space"))
-        XCTAssertTrue(text.contains("brew install scrcpy android-platform-tools"))
-        XCTAssertTrue(SetupGuide.allSections.allSatisfy { !$0.steps.isEmpty })
+        XCTAssertTrue(text.contains("기기 MAC"))
+        XCTAssertFalse(text.contains("brew"), "맥 도구 설치는 안내에서 빠진다")
+        XCTAssertFalse(text.contains("Homebrew"))
+        XCTAssertFalse(text.contains("터미널"))
+    }
+
+    func testSetupGuideDiffersPerBrand() {
+        XCTAssertTrue(guideText(for: .samsung).contains("휴대전화 정보 › 소프트웨어 정보"))
+        XCTAssertTrue(guideText(for: .xiaomi).contains("내 기기 › OS 버전"))
+        XCTAssertTrue(guideText(for: .xiaomi).contains("추가 설정 › 개발자 옵션"))
+        XCTAssertTrue(guideText(for: .samsung).contains("휴대전화 MAC"))
+        XCTAssertNotEqual(guideText(for: .samsung), guideText(for: .xiaomi))
+    }
+
+    private func guideText(for brand: DeviceBrand) -> String {
+        SetupGuide.sections(for: brand)
+            .flatMap { section in section.steps.map { "\($0.title) \($0.detail) \($0.path ?? "") \($0.command ?? "")" } }
+            .joined(separator: "\n")
     }
 }

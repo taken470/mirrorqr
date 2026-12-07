@@ -14,7 +14,7 @@ struct ConnectView: View {
                     statusColor: statusColor
                 )
                 if !model.tools.isReady {
-                    installBanner
+                    toolsMissingBanner
                 }
                 HStack(alignment: .top, spacing: 15) {
                     VStack(spacing: 15) {
@@ -22,7 +22,7 @@ struct ConnectView: View {
                         commandCard
                     }
                     optionsCard
-                        .frame(width: 284)
+                        .frame(width: 292)
                 }
                 devicesCard
                 if !model.hasPairedBefore {
@@ -81,27 +81,33 @@ struct ConnectView: View {
         }
     }
 
+    private var primaryButtonTitle: String {
+        if model.isMirroring { return "미러링 창" }
+        if case .failed = model.mirrorState { return "다시 시도" }
+        return "미러링 시작"
+    }
+
     // MARK: 카드
 
-    private var installBanner: some View {
-        Card(padding: 14, background: Theme.accentSoft) {
+    private var toolsMissingBanner: some View {
+        Card(padding: 14, background: Theme.warning.opacity(0.10)) {
             HStack(spacing: 12) {
-                Image(systemName: "shippingbox")
+                Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(Theme.accent)
+                    .foregroundColor(Theme.warning)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("미러링 도구가 아직 없어요")
+                    Text("미러링 도구를 찾지 못했어요")
                         .font(Theme.heading(13))
                         .foregroundColor(Theme.ink)
-                    Text("\(model.tools.missingTools.joined(separator: " · "))를 설치하면 바로 연결할 수 있습니다. Homebrew 한 줄이면 끝납니다.")
+                    Text("앱 안에 들어 있어야 할 \(model.tools.missingTools.joined(separator: " · "))를 읽지 못했습니다. 앱을 다시 받아 「응용 프로그램」에 넣어 주세요.")
                         .font(Theme.caption(11))
                         .foregroundColor(Theme.subink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
-                Button("터미널로 설치") { model.openInstallInTerminal() }
+                Button("도구 다시 찾기") { model.refreshTools(userInitiated: true) }
                     .buttonStyle(PrimaryButtonStyle())
-                Button("설치 안내") { model.section = .guide }
+                Button("처음 설정") { model.section = .guide }
                     .buttonStyle(QuietButtonStyle())
             }
         }
@@ -137,6 +143,8 @@ struct ConnectView: View {
                             )
                             if device.isUnauthorized {
                                 MiniChip(text: "승인 필요", symbol: "exclamationmark.triangle.fill", tint: Theme.warning)
+                            } else if !device.isUsable {
+                                MiniChip(text: "다시 연결", symbol: "arrow.triangle.2.circlepath", tint: Theme.warning)
                             }
                         } else {
                             MiniChip(text: "기기 없음", symbol: "minus.circle")
@@ -152,7 +160,7 @@ struct ConnectView: View {
                         HStack(spacing: 6) {
                             Image(systemName: model.isMirroring ? "macwindow" : "play.fill")
                                 .font(.system(size: 9.5, weight: .bold))
-                            Text(model.isMirroring ? "미러링 창" : "미러링 시작")
+                            Text(primaryButtonTitle)
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
@@ -186,6 +194,34 @@ struct ConnectView: View {
                         .font(Theme.monospacedSmall)
                         .foregroundColor(Theme.faint)
                 }
+
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "keyboard")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundColor(Theme.accent)
+                            .frame(width: 16, height: 16)
+                        Text("키보드 방식")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Theme.ink)
+                        Spacer(minLength: 4)
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(KeyboardMode.allCases) { mode in
+                            ChoiceChip(
+                                title: mode.title,
+                                caption: mode.shortLabel,
+                                isSelected: model.options.keyboardMode == mode
+                            ) {
+                                model.options.keyboardMode = mode
+                            }
+                        }
+                    }
+                    TipLine(symbol: "command", text: "미러링 창에서 Shift + Space 로 한/영 전환")
+                }
+
+                divider
+
                 ToggleRow(
                     symbol: "moon.fill",
                     title: "폰 화면 끄고 미러링",
@@ -309,7 +345,7 @@ struct ConnectView: View {
     private func pillText(for device: AdbDevice) -> String {
         if device.isUsable { return device.connectionLabel }
         if device.isUnauthorized { return "승인 필요" }
-        if device.state == "offline" { return "오프라인" }
+        if device.state == "offline" { return "끊김 · 다시 연결" }
         return device.state
     }
 
