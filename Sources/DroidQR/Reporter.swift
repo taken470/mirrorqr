@@ -3,12 +3,117 @@ import SwiftUI
 import DroidQRCore
 
 /// 화면을 창 없이 이미지로 그려 눈으로 확인할 수 있게 한다.
+///
+/// 원격 macOS 러너에는 화면이 없어서 한 가지 방법만 믿을 수 없다.
+/// ImageRenderer · NSHostingView(cacheDisplay) · 레이어 렌더를 모두 시도해
+/// 실제로 픽셀이 가장 많이 그려진 결과를 쓴다.
 enum Snapshot {
+    struct StrategyResult {
+        let name: String
+        let image: NSImage
+        let colors: Int
+    }
+
     @MainActor
     static func image<V: View>(of view: V, size: CGSize) -> NSImage? {
-        let renderer = ImageRenderer(content: view.frame(width: size.width, height: size.height))
+        let framed = AnyView(view.frame(width: size.width, height: size.height))
+        var results: [StrategyResult] = []
+
+        if let rendered = viaImageRenderer(framed, size: size) {
+            results.append(StrategyResult(name: "ImageRenderer", image: rendered, colors: distinctColorCount(rendered)))
+        }
+        if let hosted = viaHostingView(framed, size: size) {
+            for item in hosted {
+                results.append(StrategyResult(name: item.0, image: item.1, colors: distinctColorCount(item.1)))
+            }
+        }
+
+        for result in results {
+            print("INFO 렌더 \(result.name) · 고유색 \(result.colors)")
+        }
+        guard let best = results.max(by: { $0.colors < $1.colors }) else { return nil }
+        print("INFO 렌더 채택 \(best.name) · 고유색 \(best.colors)")
+        return best.image
+    }
+
+    // MARK: 방법들
+
+    @MainActor
+    private static func viaImageRenderer(_ view: AnyView, size: CGSize) -> NSImage? {
+        let renderer = ImageRenderer(content: view)
         renderer.scale = 2
+        renderer.proposedSize = ProposedViewSize(width: size.width, height: size.height)
         return renderer.nsImage
+    }
+
+    @MainActor
+    private static func viaHostingView(_ view: AnyView, size: CGSize, scale: CGFloat = 2) -> [(String, NSImage)]? {
+        let hosting = NSHostingView(rootView: view)
+        hosting.frame = NSRect(origin: .zero, size: size)
+        hosting.wantsLayer = true
+
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.setFrameOrigin(NSPoint(x: -30000, y: -30000))
+        window.orderFrontRegardless()
+
+        hosting.needsLayout = true
+        hosting.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        // SwiftUI 는 첫 레이아웃을 다음 런루프에 마무리한다.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        hosting.layoutSubtreeIfNeeded()
+        hosting.displayIfNeeded()
+
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int(size.width * scale),
+            pixelsHigh: Int(size.height * scale),
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else {
+            window.orderOut(nil)
+            return nil
+        }
+        rep.size = size
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+
+        var results: [(String, NSImage)] = []
+        let cached = NSImage(size: size)
+        cached.addRepresentation(rep)
+        results.append(("NSHostingView", cached))
+
+        if let layer = hosting.layer,
+           let context = CGContext(
+               data: nil,
+               width: Int(size.width * scale),
+               height: Int(size.height * scale),
+               bitsPerComponent: 8,
+               bytesPerRow: 0,
+               space: CGColorSpaceCreateDeviceRGB(),
+               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+           ) {
+            context.scaleBy(x: scale, y: scale)
+            layer.render(in: context)
+            if let cgImage = context.makeImage() {
+                results.append(("layer", NSImage(cgImage: cgImage, size: size)))
+            }
+        }
+
+        window.orderOut(nil)
+        window.contentView = nil
+        return results
     }
 
     static func pngData(_ image: NSImage) -> Data? {

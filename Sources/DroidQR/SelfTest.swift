@@ -89,7 +89,7 @@ enum SelfTest {
         }
 
         let model = AppModel(preview: true)
-        let card = AnyView(ConnectView(model: model))
+        let card = AnyView(ConnectView(model: model).background(Theme.canvas))
         if let image = Snapshot.image(of: card, size: CGSize(width: 782, height: 700)) {
             let colors = Snapshot.distinctColorCount(image)
             check(colors > 100, "연결 화면이 그려짐 (색 \(colors))")

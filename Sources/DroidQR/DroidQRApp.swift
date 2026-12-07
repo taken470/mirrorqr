@@ -17,11 +17,15 @@ struct DroidQRApp {
 
         if arguments.contains("--selftest") {
             application.setActivationPolicy(.prohibited)
+            application.finishLaunching()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
             exit(SelfTest.run())
         }
 
         if let index = arguments.firstIndex(of: "--render-shots") {
             application.setActivationPolicy(.prohibited)
+            application.finishLaunching()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
             let directory = arguments.count > index + 1 ? arguments[index + 1] : "dist/shots"
             exit(Reporter.renderShots(to: directory))
         }
