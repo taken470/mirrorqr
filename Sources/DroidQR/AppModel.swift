@@ -102,6 +102,7 @@ final class AppModel: ObservableObject {
     private var pairingTimer: Timer?
     private var toastWorkItem: DispatchWorkItem?
     private var pairingPolling = false
+    private var pollTick = 0
     private var scrcpyProcess: Process?
     private lazy var bonjourPairing = BonjourBrowser(type: "_adb-tls-pairing._tcp")
     private lazy var bonjourConnect = BonjourBrowser(type: "_adb-tls-connect._tcp")
@@ -165,6 +166,7 @@ final class AppModel: ObservableObject {
 
     var adbLabel: String { tools.adbPath ?? "없음" }
     var scrcpyLabel: String { tools.scrcpyPath ?? "없음" }
+    var hasPairedBefore: Bool { defaults.bool(forKey: Keys.didPair) }
 
     // MARK: - 기기
 
@@ -626,10 +628,14 @@ final class AppModel: ObservableObject {
 
     private func startPolling() {
         deviceTimer?.invalidate()
+        pollTick = 0
         let timer = Timer(timeInterval: 3.0, repeats: true) { [weak self] _ in
             guard let self else { return }
             if self.isBusy || self.isMirroring { return }
-            self.refreshDevices(connectWireless: self.autoWireless, announce: false)
+            self.pollTick += 1
+            // mDNS 조회(adb mdns services)는 15초에 한 번만 — adb 프로세스를 아낀다.
+            let deepScan = self.pollTick % 5 == 0
+            self.refreshDevices(connectWireless: deepScan && self.autoWireless, announce: false)
         }
         RunLoop.main.add(timer, forMode: .common)
         deviceTimer = timer

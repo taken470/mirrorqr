@@ -280,7 +280,7 @@ struct CommandBox: View {
                 .font(Theme.monospaced)
                 .foregroundColor(Theme.subink)
                 .lineLimit(2)
-                .truncationMode(.middle)
+                .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
             Spacer(minLength: 4)
@@ -350,10 +350,11 @@ struct TimelineRow: View {
                         .fill(Theme.stroke)
                         .frame(width: 1.5)
                         .frame(maxHeight: .infinity)
-                        .padding(.vertical, 2)
+                        .padding(.vertical, 3)
                 }
             }
             .frame(width: 18)
+            .frame(maxHeight: .infinity, alignment: .top)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)

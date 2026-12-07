@@ -25,6 +25,9 @@ struct ConnectView: View {
                         .frame(width: 284)
                 }
                 devicesCard
+                if !model.hasPairedBefore {
+                    firstRunHint
+                }
             }
         }
     }
@@ -339,6 +342,30 @@ struct ConnectView: View {
             }
         }
         .padding(.vertical, 3)
+    }
+
+    private var firstRunHint: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.accent)
+            Text("처음이라면 QR로 한 번만 페어링하세요. 그다음부터는 같은 와이파이에서 버튼 하나로 연결됩니다.")
+                .font(Theme.caption(11))
+                .foregroundColor(Theme.subink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button("QR 페어링") {
+                model.section = .pairing
+                model.beginPairing()
+            }
+            .buttonStyle(QuietButtonStyle(compact: true))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Theme.accentSoft.opacity(0.75))
+        )
     }
 
     private var commandCard: some View {

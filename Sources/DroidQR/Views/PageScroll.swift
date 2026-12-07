@@ -33,13 +33,15 @@ struct PageScroll<Content: View>: View {
 
     var body: some View {
         if isSnapshot {
-            body1
-                .padding(.horizontal, 24)
-                .padding(.top, 22)
-                .padding(.bottom, 26)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .clipped()
-                .background(Theme.canvas)
+            GeometryReader { proxy in
+                body1
+                    .padding(.horizontal, 24)
+                    .padding(.top, 22)
+                    .padding(.bottom, 26)
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+                    .clipped()
+            }
+            .background(Theme.canvas)
         } else {
             ScrollView {
                 body1
