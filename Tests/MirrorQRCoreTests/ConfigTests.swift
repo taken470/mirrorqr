@@ -13,19 +13,49 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(options.keyboardMode, .uhid)
         XCTAssertEqual(
             options.arguments(serial: "192.168.0.42:37123"),
-            ["--keyboard=uhid", "--always-on-top", "--stay-awake", "--serial=192.168.0.42:37123"]
+            [
+                "--keyboard=uhid",
+                "--max-size=1280",
+                "--video-bit-rate=16M",
+                "--always-on-top",
+                "--stay-awake",
+                "--serial=192.168.0.42:37123"
+            ]
         )
 
         let bare = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: false, stayAwake: false)
-        XCTAssertEqual(bare.arguments(), ["--keyboard=uhid"])
+        XCTAssertEqual(bare.arguments(), ["--keyboard=uhid", "--max-size=1280", "--video-bit-rate=16M"])
 
         let all = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: true, stayAwake: true)
         XCTAssertEqual(
             all.arguments(),
-            ["--keyboard=uhid", "--turn-screen-off", "--always-on-top", "--stay-awake"]
+            [
+                "--keyboard=uhid",
+                "--max-size=1280",
+                "--video-bit-rate=16M",
+                "--turn-screen-off",
+                "--always-on-top",
+                "--stay-awake"
+            ]
         )
         XCTAssertTrue(all.summary().contains("UHID"))
         XCTAssertTrue(all.commandLine(executable: "/Applications/MirrorQR.app/Contents/Resources/tools/scrcpy").hasSuffix("--stay-awake"))
+    }
+
+    func testScrcpyCrispSmallWindow() {
+        // 기본은 켜짐 — 창을 줄여도 글자가 또렷하다.
+        XCTAssertTrue(ScrcpyOptions().crispSmallWindow)
+        let crisp = ScrcpyOptions(crispSmallWindow: true).arguments()
+        XCTAssertTrue(crisp.contains("--max-size=1280"))
+        XCTAssertTrue(crisp.contains("--video-bit-rate=16M"))
+
+        // 원본 고해상도를 1:1로 쓰고 싶으면 끌 수 있다.
+        let native = ScrcpyOptions(crispSmallWindow: false)
+        XCTAssertFalse(native.crispSmallWindow)
+        let arguments = native.arguments()
+        XCTAssertFalse(arguments.contains { $0.hasPrefix("--max-size") })
+        XCTAssertFalse(arguments.contains { $0.hasPrefix("--video-bit-rate") })
+        XCTAssertEqual(arguments, ["--keyboard=uhid", "--always-on-top", "--stay-awake"])
     }
 
     func testScrcpyKeyboardModeSwitch() {

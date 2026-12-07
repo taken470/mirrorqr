@@ -130,6 +130,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var foreignAdbProcesses: [String] = []
     /// scrcpy 가 남긴 WARN · ERROR (실시간으로 화면에 보여 준다).
     @Published private(set) var scrcpyHighlights: [ScrcpyLog.Entry] = []
+    /// 맥 → 폰 파일 전송 중인지.
+    @Published private(set) var isTransferring = false
+    /// 파일 전송 상태 한 줄 (진행·실패 안내).
+    @Published private(set) var transferStatus: String?
 
     private let defaults = UserDefaults.standard
     private var deviceTimer: Timer?
@@ -152,6 +156,7 @@ final class AppModel: ObservableObject {
         static let alwaysOnTop = SettingsMigration.prefix + "alwaysOnTop"
         static let stayAwake = SettingsMigration.prefix + "stayAwake"
         static let keyboardMode = SettingsMigration.prefix + "keyboardMode"
+        static let crispSmallWindow = SettingsMigration.prefix + "crispSmallWindow"
         static let autoWireless = SettingsMigration.prefix + "autoWireless"
         static let autoASCIIInput = SettingsMigration.prefix + "autoASCIIInput"
         static let lastDevice = SettingsMigration.prefix + "lastDevice"
@@ -946,6 +951,121 @@ final class AppModel: ObservableObject {
         showToast(L10n.t("Couldn't find the license documents", "라이선스 문서를 찾지 못했습니다"))
     }
 
+    // MARK: - 파일 보내기 (맥 → 폰 Download)
+
+    /// 파일 고르기 창을 열어 고른 파일들을 폰으로 보낸다.
+    func pickFilesToSend() {
+        guard currentDevice?.isUsable == true, tools.adbPath != nil else {
+            showToast(L10n.t("Connect a phone first", "먼저 폰을 연결해 주세요"))
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.title = L10n.t("Send files to the phone", "폰으로 보낼 파일 고르기")
+        panel.prompt = L10n.t("Send", "보내기")
+        panel.message = L10n.t(
+            "Files are copied to /sdcard/Download on the phone.",
+            "고른 파일은 폰의 /sdcard/Download 로 복사됩니다."
+        )
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.resolvesAliases = true
+        if panel.runModal() == .OK {
+            sendFiles(panel.urls)
+        }
+    }
+
+    /// 드롭·선택된 파일들을 `adb push` 로 폰의 Download 폴더에 보낸다.
+    func sendFiles(_ urls: [URL]) {
+        guard let adbPath = tools.adbPath else {
+            showToast(L10n.t(
+                "Mirroring tools are missing — please download the app again",
+                "미러링 도구를 찾지 못했습니다 — 앱을 다시 받아 주세요"
+            ))
+            return
+        }
+        guard let device = currentDevice, device.isUsable else {
+            showToast(L10n.t("Connect a phone first", "먼저 폰을 연결해 주세요"))
+            return
+        }
+        let files = urls.filter { url in
+            var directory: ObjCBool = false
+            let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &directory)
+            return exists && !directory.boolValue
+        }
+        guard !files.isEmpty else {
+            showToast(L10n.t("No files to send", "보낼 파일이 없습니다"))
+            return
+        }
+
+        let serial = device.id
+        isTransferring = true
+        transferStatus = L10n.count(
+            files.count,
+            one: "Sending 1 file…",
+            many: "Sending \(files.count) files…",
+            korean: "파일 \(files.count)개를 보내는 중…"
+        )
+        appendLog(L10n.count(
+            files.count,
+            one: "Sending 1 file to the phone…",
+            many: "Sending \(files.count) files to the phone…",
+            korean: "폰으로 파일 \(files.count)개를 보냅니다…"
+        ))
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let client = AdbClient(path: adbPath)
+            var sent: [String] = []
+            var failed: [String] = []
+
+            for url in files {
+                let name = FileTransfer.sanitize(url.lastPathComponent)
+                let remote = FileTransfer.remotePath(for: name)
+                let result = client.pushFile(localPath: url.path, remotePath: remote, serial: serial)
+                if let result, result.status == 0 {
+                    // 사진·영상·음원은 갤러리·미디어 앱에 바로 보이도록 스캔을 알린다.
+                    if FileTransfer.isMedia(name) {
+                        client.scanMedia(remotePath: remote, serial: serial)
+                    }
+                    sent.append(name)
+                } else {
+                    failed.append(name)
+                }
+            }
+
+            let sentFinal = sent
+            let failedFinal = failed
+            DispatchQueue.main.async {
+                self.isTransferring = false
+                for name in sentFinal {
+                    self.appendLog(L10n.t(
+                        "File sent: \(name) → /sdcard/Download/",
+                        "파일 전송 완료: \(name) → /sdcard/Download/"
+                    ))
+                }
+                for name in failedFinal {
+                    self.appendLog(L10n.t("File failed: \(name)", "파일 전송 실패: \(name)"))
+                }
+                if failedFinal.isEmpty {
+                    self.transferStatus = nil
+                    self.showToast(L10n.count(
+                        sentFinal.count,
+                        one: "Sent 1 file to Download",
+                        many: "Sent \(sentFinal.count) files to Download",
+                        korean: "파일 \(sentFinal.count)개를 Download로 보냈습니다"
+                    ))
+                } else {
+                    let message = L10n.t(
+                        "\(failedFinal.count) file(s) failed to send",
+                        "\(failedFinal.count)개 파일을 보내지 못했습니다"
+                    )
+                    self.transferStatus = message
+                    self.showToast(message)
+                }
+            }
+        }
+    }
+
     func copyToPasteboard(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
@@ -973,6 +1093,7 @@ final class AppModel: ObservableObject {
         defaults.set(options.alwaysOnTop, forKey: Keys.alwaysOnTop)
         defaults.set(options.stayAwake, forKey: Keys.stayAwake)
         defaults.set(options.keyboardMode.rawValue, forKey: Keys.keyboardMode)
+        defaults.set(options.crispSmallWindow, forKey: Keys.crispSmallWindow)
     }
 
     private func loadSettings() {
@@ -980,7 +1101,8 @@ final class AppModel: ObservableObject {
             turnScreenOff: defaults.object(forKey: Keys.turnScreenOff) as? Bool ?? false,
             alwaysOnTop: defaults.object(forKey: Keys.alwaysOnTop) as? Bool ?? true,
             stayAwake: defaults.object(forKey: Keys.stayAwake) as? Bool ?? true,
-            keyboardMode: KeyboardMode(rawValue: defaults.string(forKey: Keys.keyboardMode) ?? "") ?? .uhid
+            keyboardMode: KeyboardMode(rawValue: defaults.string(forKey: Keys.keyboardMode) ?? "") ?? .uhid,
+            crispSmallWindow: defaults.object(forKey: Keys.crispSmallWindow) as? Bool ?? true
         )
         autoWireless = defaults.object(forKey: Keys.autoWireless) as? Bool ?? true
         autoASCIIInput = defaults.object(forKey: Keys.autoASCIIInput) as? Bool ?? true

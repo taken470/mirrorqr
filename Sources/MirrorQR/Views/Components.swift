@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import MirrorQRCore
 
 // MARK: - 카드 · 표면
@@ -707,5 +708,116 @@ struct AlertNote: View {
             RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .strokeBorder(Theme.alert.opacity(0.22), lineWidth: 1)
         )
+    }
+}
+
+// MARK: - 파일 보내기 (드롭존)
+
+/// 드롭으로 들어온 주소를 스레드 안전하게 모은다.
+final class DroppedURLs {
+    private let lock = NSLock()
+    private var values: [URL] = []
+
+    func append(_ url: URL) {
+        lock.lock()
+        values.append(url)
+        lock.unlock()
+    }
+
+    var all: [URL] {
+        lock.lock()
+        defer { lock.unlock() }
+        return values
+    }
+}
+
+/// 맥 파일을 끌어다 놓거나 눌러서 폰의 Download 폴더로 보내는 영역.
+struct FileDropCard: View {
+    let isEnabled: Bool
+    let isTransferring: Bool
+    let status: String?
+    let title: String
+    let detail: String
+    let onPick: () -> Void
+    let onDrop: ([URL]) -> Void
+    @State private var isTargeted = false
+
+    private var tint: Color {
+        if !isEnabled { return Theme.faint }
+        return isTargeted ? Theme.accent : Theme.subink
+    }
+
+    var body: some View {
+        Button(action: onPick) {
+            HStack(alignment: .center, spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(isTargeted ? Theme.accentSoft : Theme.softFill)
+                        .frame(width: 36, height: 36)
+                    if isTransferring {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: isTargeted ? "arrow.down.doc.fill" : "arrow.up.doc")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(isEnabled ? Theme.accent : Theme.faint)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(isEnabled ? Theme.ink : Theme.subink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(status ?? detail)
+                        .font(Theme.caption(10.5))
+                        .foregroundColor(status == nil ? Theme.faint : Theme.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "folder")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Theme.faint)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(isTargeted ? Theme.accentSoft.opacity(0.8) : Theme.card)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .strokeBorder(
+                        tint.opacity(isTargeted ? 0.7 : 0.35),
+                        style: StrokeStyle(lineWidth: 1.5, dash: isTargeted ? [] : [6, 4])
+                    )
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.7)
+        .onDrop(of: [UTType.fileURL], isTargeted: $isTargeted) { providers in
+            guard isEnabled, !providers.isEmpty else { return false }
+            let collected = DroppedURLs()
+            let group = DispatchGroup()
+            for provider in providers {
+                group.enter()
+                _ = provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                    if let data = item as? Data,
+                       let url = URL(dataRepresentation: data, relativeTo: nil) {
+                        collected.append(url)
+                    } else if let url = item as? URL {
+                        collected.append(url)
+                    }
+                    group.leave()
+                }
+            }
+            group.notify(queue: .main) {
+                let urls = collected.all
+                if !urls.isEmpty { onDrop(urls) }
+            }
+            return true
+        }
     }
 }

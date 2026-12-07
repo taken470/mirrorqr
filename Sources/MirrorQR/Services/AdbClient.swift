@@ -141,6 +141,17 @@ struct AdbClient {
         return (DeviceRecovery.bestDevice(in: list, preferredSerial: preferredSerial), notes)
     }
 
+    /// 맥의 파일 하나를 폰으로 보낸다 (최대 2분).
+    func pushFile(localPath: String, remotePath: String, serial: String) -> CommandResult? {
+        run(FileTransfer.pushArguments(serial: serial, localPath: localPath, remotePath: remotePath), timeout: 120)
+    }
+
+    /// 방금 보낸 미디어가 갤러리·미디어 앱에 바로 보이도록 스캔을 알린다 (실패해도 전송은 성공).
+    @discardableResult
+    func scanMedia(remotePath: String, serial: String) -> String {
+        run(FileTransfer.mediaScanArguments(serial: serial, remotePath: remotePath), timeout: 15)?.output ?? ""
+    }
+
     func modelName(of identifier: String) -> String? {
         guard let result = run(["-s", identifier, "shell", "getprop", "ro.product.model"], timeout: 8) else {
             return nil

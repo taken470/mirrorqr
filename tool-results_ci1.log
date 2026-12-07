@@ -1,0 +1,240 @@
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	﻿2026-12-07T07:23:23.2192990Z Current runner version: '2.338.2'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2203960Z ##[group]Runner Image Provisioner
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2204410Z Hosted Compute Agent
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2204780Z Version: 20261111.635
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2205140Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2205600Z Build Date: 2026-11-11T01:49:01Z
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2206020Z Worker ID: {0908de7d-87df-4e28-afa9-92fc1b112a80}
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2206410Z Region: westus
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2206710Z Cloud: MacCloud
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2207010Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2207690Z ##[group]Operating System
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2208010Z macOS
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2208370Z 26.7.2
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2208640Z 25G332
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2208930Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2209310Z ##[group]Runner Image
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2209640Z Image: macos-26-arm64
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2209960Z Version: 20261130.0538.1
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2210650Z Included Software: https://github.com/actions/runner-images/blob/macos-26-arm64/20261130.0538/images/macos/macos-26-arm64-Readme.md
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2211540Z Image Release: https://github.com/actions/runner-images/releases/tag/macos-26-arm64%2F20261130.0538
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2246280Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2246980Z ##[group]GITHUB_TOKEN Permissions
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2248090Z Contents: read
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2248460Z Metadata: read
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2248810Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2249870Z Secret source: Actions
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2250330Z Cache mode: write
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2250690Z Prepare workflow directory
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2419810Z Prepare all required actions
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.2460020Z Getting action download info
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.4660470Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.6153400Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.7690740Z Complete job name: macOS .app / .dmg / 화면 캡처
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8141540Z ##[group]Run actions/checkout@v4
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8142000Z with:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8142290Z   repository: taken470/droidqr
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8145190Z   token: ***
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8145480Z   ssh-strict: true
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8145760Z   ssh-user: git
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8146130Z   persist-credentials: true
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8146480Z   clean: true
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8146750Z   sparse-checkout-cone-mode: true
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8147070Z   fetch-depth: 1
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8147350Z   fetch-tags: false
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8147640Z   show-progress: true
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8147940Z   lfs: false
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8148200Z   submodules: false
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8148490Z   set-safe-directory: true
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8148810Z   allow-unsafe-pr-checkout: false
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.8149210Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9347460Z Syncing repository: taken470/droidqr
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9348670Z ##[group]Getting Git version info
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9349200Z Working directory is '/Users/runner/work/droidqr/droidqr'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9349900Z [command]/opt/homebrew/bin/git version
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9561790Z git version 2.56.1
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9573060Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9579080Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/411aff1a-0f24-4bcd-a6aa-d2637e261753/.gitconfig'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9585460Z Temporarily overriding HOME='/Users/runner/work/_temp/411aff1a-0f24-4bcd-a6aa-d2637e261753' before making global git config changes
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9586490Z Adding repository directory to the temporary git global config as a safe directory
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9589330Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/droidqr/droidqr
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9684320Z Deleting the contents of '/Users/runner/work/droidqr/droidqr'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9688680Z ##[group]Initializing the repository
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9692810Z [command]/opt/homebrew/bin/git init /Users/runner/work/droidqr/droidqr
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9868620Z hint: Using 'master' as the name for the initial branch. This default branch name
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9870980Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9871730Z hint: to use in all of your new repositories, which will suppress this warning,
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9872270Z hint: call:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9872620Z hint:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9873150Z hint: 	git config --global init.defaultBranch <name>
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9873720Z hint:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9874180Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9874990Z hint: 'development'. The just-created branch can be renamed via this command:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9875650Z hint:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9875980Z hint: 	git branch -m <name>
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9876360Z hint:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9876810Z hint: Disable this message with "git config set advice.defaultBranchName false"
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9877540Z Initialized empty Git repository in /Users/runner/work/droidqr/droidqr/.git/
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9882220Z [command]/opt/homebrew/bin/git remote add origin https://github.com/taken470/droidqr
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9949810Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9961910Z ##[group]Disabling automatic garbage collection
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:23.9962490Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.0006910Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.0007520Z ##[group]Setting up auth
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.0011810Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.0058930Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.0819850Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.0874340Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.1581650Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.1627930Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.3032750Z [command]/opt/homebrew/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.3034090Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.3034620Z ##[group]Fetching the repository
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:24.3035660Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +f791c1946ce33e94a1b6d4b95454918aec9739cf:refs/remotes/origin/main
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2043720Z From https://github.com/taken470/droidqr
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2045600Z  * [new ref]         f791c1946ce33e94a1b6d4b95454918aec9739cf -> origin/main
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2047240Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2047760Z ##[group]Determining the checkout info
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2048430Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2052320Z [command]/opt/homebrew/bin/git sparse-checkout disable
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2114870Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2169870Z ##[group]Checking out the ref
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2170510Z [command]/opt/homebrew/bin/git checkout --progress --force -B main refs/remotes/origin/main
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2423860Z Switched to a new branch 'main'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2525810Z branch 'main' set up to track 'origin/main'.
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2829840Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2878060Z [command]/opt/homebrew/bin/git log -1 --format=%H
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2878660Z f791c1946ce33e94a1b6d4b95454918aec9739cf
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2978940Z ##[group]Run sw_vers
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2979380Z ^[[36;1msw_vers^[[0m
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2979930Z ^[[36;1mswift --version^[[0m
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.2980380Z ^[[36;1mxcodebuild -version^[[0m
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.3016230Z shell: /bin/bash -e {0}
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.3016670Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.3330190Z ProductName:		macOS
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.3331000Z ProductVersion:		26.7.2
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:25.3331450Z BuildVersion:		25G332
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2355710Z Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2356140Z Target: arm64-apple-macosx26.0
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2922790Z Xcode 26.6
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2923500Z Build version 17F113
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2927350Z swift-driver version: 1.148.6 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2960360Z ##[group]Run bash build/ci_macos.sh
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2960710Z ^[[36;1mbash build/ci_macos.sh^[[0m
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2994500Z shell: /bin/bash -e {0}
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.2994740Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.3382200Z ##[group]환경
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.3453420Z ProductName:		macOS
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.3453830Z ProductVersion:		26.7.2
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.3454110Z BuildVersion:		25G332
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.3473270Z arm64
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.4385830Z Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.4390260Z Target: arm64-apple-macosx26.0
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.4867680Z Xcode 26.6
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.4868400Z Build version 17F113
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.4872700Z 버전: 1.2.0 build 4 · 번들: kr.yeonhwa.mirrorqr
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.4873440Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.4873820Z ##[group]아이콘
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:27.6903840Z Pillow 없음 — 저장된 Resources/AppIcon.png 를 사용합니다.
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9947810Z ##[endgroup]
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9948820Z ##[group]단위 테스트 (swift test)
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9949170Z  9 |     var onChange: ((InputSourceState) -> Void)?
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9949460Z    |                     `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9949760Z 10 |     private var observer: NSObjectProtocol?
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9949990Z 11 | 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9950160Z [41/56] Compiling MirrorQR MirrorQRApp.swift
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9950730Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:12:30: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9951240Z 10 |     private var observer: NSObjectProtocol?
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9951520Z 11 | 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9951720Z 12 |     static func current() -> InputSourceState {
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9952080Z    |                              `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9952710Z 13 |         guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else {
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9953090Z 14 |             return .unknown
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9953240Z 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9953560Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:9:21: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9954160Z  7 | /// 한글 입력기가 선택되어 있으면 macOS 가 글쇠를 IME 조합으로 붙잡아 scrcpy 로 글자가 가지 않는다.
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9954440Z  8 | final class InputSourceMonitor {
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9954680Z  9 |     var onChange: ((InputSourceState) -> Void)?
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9954980Z    |                     `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9955260Z 10 |     private var observer: NSObjectProtocol?
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9955480Z 11 | 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9955640Z [42/56] Compiling MirrorQR QRCodeImage.swift
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9956120Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:12:30: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9956600Z 10 |     private var observer: NSObjectProtocol?
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9956830Z 11 | 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9957040Z 12 |     static func current() -> InputSourceState {
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9957320Z    |                              `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9959090Z 13 |         guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else {
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9960080Z 14 |             return .unknown
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9960240Z 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9960580Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:9:21: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9961140Z  7 | /// 한글 입력기가 선택되어 있으면 macOS 가 글쇠를 IME 조합으로 붙잡아 scrcpy 로 글자가 가지 않는다.
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9961410Z  8 | final class InputSourceMonitor {
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9961680Z  9 |     var onChange: ((InputSourceState) -> Void)?
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9962020Z    |                     `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9962760Z 10 |     private var observer: NSObjectProtocol?
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9962990Z 11 | 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9963150Z [43/56] Compiling MirrorQR PageScroll.swift
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9963400Z [44/56] Compiling MirrorQR PairingView.swift
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9963610Z [45/56] Compiling MirrorQR RootView.swift
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9963810Z error: fatalError
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:40.9971380Z --- 실패한 테스트
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0006740Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:12:30: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0007450Z    |                              `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0008090Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:9:21: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0008710Z    |                     `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0009280Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:19:16: error: cannot find 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0009930Z    |                `- error: cannot find 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0010720Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:12:30: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0011270Z    |                              `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0011810Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:9:21: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0012360Z    |                     `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0012870Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:19:16: error: cannot find 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0013360Z    |                `- error: cannot find 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0013850Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:12:30: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0014410Z    |                              `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0014970Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:9:21: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0015480Z    |                     `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0015980Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:19:16: error: cannot find 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0016470Z    |                `- error: cannot find 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0016960Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:12:30: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0017510Z    |                              `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0018070Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:9:21: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0018650Z    |                     `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0019430Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:19:16: error: cannot find 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0019960Z    |                `- error: cannot find 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0020280Z error: emit-module command failed with exit code 1 (use -v to see invocation)
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0020900Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:9:21: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0021620Z    |                     `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0022100Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:12:30: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0022610Z    |                              `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0023090Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Views/Components.swift:41:41: error: type 'NSColor' has no member 'droidAdaptive'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0023560Z     |                                         `- error: type 'NSColor' has no member 'droidAdaptive'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0024090Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Views/Components.swift:41:41: error: type 'NSColor' has no member 'droidAdaptive'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0024570Z     |                                         `- error: type 'NSColor' has no member 'droidAdaptive'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0025060Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Views/Components.swift:41:41: error: type 'NSColor' has no member 'droidAdaptive'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0025500Z     |                                         `- error: type 'NSColor' has no member 'droidAdaptive'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0026010Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Views/Components.swift:41:41: error: type 'NSColor' has no member 'droidAdaptive'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0026490Z     |                                         `- error: type 'NSColor' has no member 'droidAdaptive'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0027030Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:12:30: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0027540Z    |                              `- error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0028100Z /Users/runner/work/droidqr/droidqr/Sources/MirrorQR/Services/InputSourceMonitor.swift:9:21: error: cannot find type 'InputSourceState' in scope
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0028540Z swift-driver version: 1.148.6 
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0036530Z ##[error]Process completed with exit code 1.
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0134920Z Post job cleanup.
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0871140Z [command]/opt/homebrew/bin/git version
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0923360Z git version 2.56.1
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0938440Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/b15c35be-a851-4355-b77b-e87bf864fffe/.gitconfig'
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0945620Z Temporarily overriding HOME='/Users/runner/work/_temp/b15c35be-a851-4355-b77b-e87bf864fffe' before making global git config changes
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0946330Z Adding repository directory to the temporary git global config as a safe directory
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0948740Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/droidqr/droidqr
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.0999710Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.1044460Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.1680660Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.1719280Z http.https://github.com/.extraheader
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.1725710Z [command]/opt/homebrew/bin/git config --local --unset-all http.https://github.com/.extraheader
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.1773110Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.2412220Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.2466940Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.3117020Z Cleaning up orphan processes
+macOS .app / .dmg / 화면 캡처	UNKNOWN STEP	2026-12-07T07:23:41.6676720Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

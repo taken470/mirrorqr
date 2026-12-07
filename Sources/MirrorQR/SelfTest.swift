@@ -95,11 +95,22 @@ enum SelfTest {
         check(ScrcpyOptions().keyboardMode == .uhid, "키보드 기본값 UHID")
         let uhid = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: true, stayAwake: true, keyboardMode: .uhid)
         check(
-            uhid.arguments(serial: "192.168.0.126:45337") == ["--keyboard=uhid", "--always-on-top", "--stay-awake", "--serial=192.168.0.126:45337"],
+            uhid.arguments(serial: "192.168.0.126:45337") == [
+                "--keyboard=uhid", "--max-size=1280", "--video-bit-rate=16M",
+                "--always-on-top", "--stay-awake", "--serial=192.168.0.126:45337"
+            ],
             "scrcpy 인자 (UHID)"
         )
         let sdk = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: false, stayAwake: false, keyboardMode: .sdk)
-        check(sdk.arguments() == ["--keyboard=sdk", "--turn-screen-off"], "scrcpy 인자 (SDK)")
+        check(
+            sdk.arguments() == ["--keyboard=sdk", "--max-size=1280", "--video-bit-rate=16M", "--turn-screen-off"],
+            "scrcpy 인자 (SDK)"
+        )
+        let nativeResolution = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: false, stayAwake: false, crispSmallWindow: false)
+        check(
+            nativeResolution.arguments() == ["--keyboard=uhid"],
+            "원본 해상도 (선명한 작은 창 끔)"
+        )
         check(uhid.summary().contains("UHID"), "옵션 요약 UHID")
         check(sdk.summary().contains("SDK"), "옵션 요약 SDK")
 
@@ -199,6 +210,14 @@ enum SelfTest {
         tail.reset()
         check(tail.readNew(from: tempLog).contains("INFO: start"), "처음부터 다시 읽기")
         try? FileManager.default.removeItem(at: tempLog)
+
+        // 맥 → 폰 파일 전송 경로
+        check(FileTransfer.remotePath(for: "photo.jpg") == "/sdcard/Download/photo.jpg", "파일 전송 경로")
+        check(FileTransfer.remotePath(for: "a/b:c.png") == "/sdcard/Download/a_b_c.png", "파일 이름 정리")
+        check(FileTransfer.isMedia("clip.MP4") && !FileTransfer.isMedia("notes.pdf"), "미디어 스캔 대상 구분")
+        let scanArguments = FileTransfer.mediaScanArguments(serial: "R58M12ABCDE", remotePath: "/sdcard/Download/a.png")
+        check(scanArguments.contains("android.intent.action.MEDIA_SCANNER_SCAN_FILE"), "미디어 스캔 브로드캐스트")
+        check(scanArguments.last == "file:///sdcard/Download/a.png", "미디어 스캔 주소")
 
         // 설정 이전 (DroidQR → MirrorQR)
         let suite = "mirrorqr.selftest.\(UUID().uuidString)"

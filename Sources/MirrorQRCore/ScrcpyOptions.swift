@@ -58,21 +58,30 @@ public struct ScrcpyOptions: Equatable {
     public var alwaysOnTop: Bool
     public var stayAwake: Bool
     public var keyboardMode: KeyboardMode
+    /// 창을 작게 줄여 써도 글자가 자글자글해지지 않게 한다 (1280p · 16M).
+    /// 폰 원본 해상도를 그대로 쓰고 싶으면 끈다.
+    public var crispSmallWindow: Bool
 
     public init(
         turnScreenOff: Bool = false,
         alwaysOnTop: Bool = true,
         stayAwake: Bool = true,
-        keyboardMode: KeyboardMode = .uhid
+        keyboardMode: KeyboardMode = .uhid,
+        crispSmallWindow: Bool = true
     ) {
         self.turnScreenOff = turnScreenOff
         self.alwaysOnTop = alwaysOnTop
         self.stayAwake = stayAwake
         self.keyboardMode = keyboardMode
+        self.crispSmallWindow = crispSmallWindow
     }
 
     public func arguments(serial: String? = nil) -> [String] {
         var arguments = ["--keyboard=\(keyboardMode.flagValue)"]
+        if crispSmallWindow {
+            arguments.append("--max-size=1280")
+            arguments.append("--video-bit-rate=16M")
+        }
         if turnScreenOff { arguments.append("--turn-screen-off") }
         if alwaysOnTop { arguments.append("--always-on-top") }
         if stayAwake { arguments.append("--stay-awake") }
@@ -91,6 +100,7 @@ public struct ScrcpyOptions: Equatable {
         if turnScreenOff { parts.append(L10n.t("Phone screen off", "폰 화면 끔")) }
         if alwaysOnTop { parts.append(L10n.t("Always on top", "항상 위")) }
         if stayAwake { parts.append(L10n.t("Stay awake", "화면 꺼짐 방지")) }
+        if crispSmallWindow { parts.append(L10n.t("Sharp small window", "선명한 작은 창")) }
         return parts.joined(separator: " · ")
     }
 }

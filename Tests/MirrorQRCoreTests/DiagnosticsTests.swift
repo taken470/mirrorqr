@@ -146,6 +146,33 @@ final class DiagnosticsTests: XCTestCase {
         XCTAssertEqual(current.string(forKey: "mirrorqr.deviceBrand"), "xiaomi")
     }
 
+    // MARK: - 맥 → 폰 파일 전송
+
+    func testFileTransferPaths() {
+        XCTAssertEqual(FileTransfer.remotePath(for: "photo.jpg"), "/sdcard/Download/photo.jpg")
+        XCTAssertEqual(FileTransfer.remotePath(for: "a/b:c.png"), "/sdcard/Download/a_b_c.png")
+        XCTAssertEqual(FileTransfer.remotePath(for: ""), "/sdcard/Download/file")
+        XCTAssertEqual(FileTransfer.remotePath(for: ".."), "/sdcard/Download/file")
+
+        XCTAssertTrue(FileTransfer.isMedia("clip.MP4"))
+        XCTAssertTrue(FileTransfer.isMedia("song.m4a"))
+        XCTAssertTrue(FileTransfer.isMedia("picture.heic"))
+        XCTAssertFalse(FileTransfer.isMedia("notes.pdf"))
+        XCTAssertFalse(FileTransfer.isMedia("archive.zip"))
+
+        XCTAssertEqual(FileTransfer.mediaScanURL(for: "/sdcard/Download/a.png"), "file:///sdcard/Download/a.png")
+
+        XCTAssertEqual(
+            FileTransfer.pushArguments(serial: "192.168.0.5:37123", localPath: "/tmp/a b.jpg", remotePath: "/sdcard/Download/a b.jpg"),
+            ["-s", "192.168.0.5:37123", "push", "/tmp/a b.jpg", "/sdcard/Download/a b.jpg"]
+        )
+
+        let scan = FileTransfer.mediaScanArguments(serial: "R58M12ABCDE", remotePath: "/sdcard/Download/a.png")
+        XCTAssertEqual(Array(scan.prefix(4)), ["-s", "R58M12ABCDE", "shell", "am"])
+        XCTAssertTrue(scan.contains("android.intent.action.MEDIA_SCANNER_SCAN_FILE"))
+        XCTAssertEqual(scan.last, "file:///sdcard/Download/a.png")
+    }
+
     // MARK: - 맥 입력기 (한글 → ABC 자동 전환 · 복원)
 
     private let korean = InputSourceState(

@@ -46,6 +46,7 @@ struct ConnectView: View {
                         .frame(width: 292)
                 }
                 devicesCard
+                fileDropCard
                 if !model.scrcpyHighlights.isEmpty {
                     ScrcpyIssuesCard(
                         entries: model.scrcpyHighlights,
@@ -288,6 +289,16 @@ struct ConnectView: View {
                 divider
 
                 ToggleRow(
+                    symbol: "textformat.size",
+                    title: L10n.t("Sharp text in small window", "작은 창 글자 선명하게"),
+                    caption: L10n.t(
+                        "1280p · 16M so text stays sharp when the window is small",
+                        "창을 줄여 써도 글자가 또렷하게 (1280p · 16M)"
+                    ),
+                    isOn: $model.options.crispSmallWindow
+                )
+                divider
+                ToggleRow(
                     symbol: "character.cursor.ibeam",
                     title: L10n.t("Auto-switch Mac input to ABC", "맥 입력기 자동 영문(ABC) 전환"),
                     caption: L10n.t(
@@ -378,6 +389,24 @@ struct ConnectView: View {
                 }
             }
         }
+    }
+
+    private var fileDropCard: some View {
+        FileDropCard(
+            isEnabled: model.currentDevice?.isUsable == true && !model.isTransferring,
+            isTransferring: model.isTransferring,
+            status: model.transferStatus,
+            title: L10n.t(
+                "Drop files here or click to send to phone (Download)",
+                "여기에 파일을 끌어다 놓거나 클릭해 폰(Download)으로 보내기"
+            ),
+            detail: L10n.t(
+                "Files are copied to /sdcard/Download and appear in Gallery · Files right away. (Photos, videos, music)",
+                "파일은 /sdcard/Download 로 복사되고 갤러리·파일 앱에 바로 보입니다. (사진·영상·음악)"
+            ),
+            onPick: { model.pickFilesToSend() },
+            onDrop: { urls in model.sendFiles(urls) }
+        )
     }
 
     private func deviceRow(_ device: AdbDevice) -> some View {

@@ -16,6 +16,7 @@ public enum SettingsMigration {
         "alwaysOnTop",
         "stayAwake",
         "keyboardMode",
+        "crispSmallWindow",
         "autoWireless",
         "autoASCIIInput",
         "lastDevice",

@@ -57,6 +57,11 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
   `kill-server`, and offers a one-click **Clean up adb** button.
 - **Live scrcpy diagnostics** — `WARN:` / `ERROR:` lines from `scrcpy.log` are shown in the app
   as they happen, instead of staying hidden in a file.
+- **Drag & Drop File Transfer to Phone (`Download`)** — drop files on the Connect screen (or use
+  *Send File*) and they are pushed with `adb push` to `/sdcard/Download`, then media-scanned so
+  photos, videos and music show up in Gallery · Files right away.
+- **Sharp text in small window** — `--max-size=1280 --video-bit-rate=16M` by default, so a small
+  mirror window keeps legible text instead of a blurry downscale (toggle it off for 1:1 native resolution).
 - **Port-change recovery** — stale `offline` wireless devices are pruned and reconnected on the
   new mDNS port automatically.
 - **English · 한국어 UI** — the app follows the macOS system language, including the setup guide,
