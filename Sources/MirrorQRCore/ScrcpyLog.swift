@@ -35,8 +35,32 @@ public enum ScrcpyLog {
         public var id: String { "\(severity.rawValue)|\(text)" }
     }
 
+    /// scrcpy 가 스스로 띄우는 아이콘 로드 실패 메시지.
+    ///
+    /// scrcpy 5.x 는 창 아이콘(`scrcpy.png`)과 연결 끊김 아이콘(`disconnected.png`)을
+    /// `SCRCPY_ICON_DIR` 에서 찾는다. 앱은 두 파일을 번들에 넣어 주지만(macOS CI 빌드),
+    /// Homebrew 로 설치한 scrcpy 처럼 아이콘이 없는 경우에는 아래 줄이 `ERROR:` 로 남는다.
+    /// 화면 동작과는 무관하고(아이콘만 안 뜬다) 사용자는 앱 고장으로 오해하므로
+    /// 경고·오류 표시에서 뺀다.
+    public static let benignMarkers: [String] = [
+        "could not load disconnected icon",
+        "could not open icon image",
+        "could not load icon",
+        "could not get icon path",
+        "could not load non-packed icon",
+        "could not set window icon",
+        "unsupported icon pixel format"
+    ]
+
+    /// 동작에 영향이 없는 scrcpy 내부 메시지인지 (화면·기록에서 조용히 넘긴다).
+    public static func isBenign(_ line: String) -> Bool {
+        let lower = line.lowercased()
+        return benignMarkers.contains { lower.contains($0) }
+    }
+
     /// 한 줄이 경고·오류인지 보고, 맞으면 Severity 를 돌려준다.
     public static func severity(of line: String) -> Severity? {
+        guard !isBenign(line) else { return nil }
         let upper = line.uppercased()
         if upper.contains("ERROR:") || upper.hasPrefix("ERROR ") || upper.contains("] ERROR") {
             return .error

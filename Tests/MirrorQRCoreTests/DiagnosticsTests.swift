@@ -74,6 +74,26 @@ final class DiagnosticsTests: XCTestCase {
         XCTAssertEqual(ScrcpyLog.trimmed(many, limit: 40).last?.text, "WARN: 60")
     }
 
+    func testScrcpyIconMessagesAreBenign() {
+        // scrcpy 는 아이콘을 못 찾으면 ERROR 줄을 남긴다 — 동작과는 무관하다.
+        let noise = """
+        ERROR: Could not open icon image: /Applications/MirrorQR.app/Contents/Resources/tools/icons/scrcpy.png
+        ERROR: Could not load icon
+        ERROR: Could not load disconnected icon
+        WARN: Could not set window icon: Invalid window
+        """
+        XCTAssertTrue(ScrcpyLog.highlights(in: noise).isEmpty, "아이콘 메시지는 화면에 뜨지 않는다")
+        XCTAssertNil(ScrcpyLog.severity(of: "ERROR: Could not load disconnected icon"))
+        XCTAssertTrue(ScrcpyLog.isBenign("ERROR: Could not load disconnected icon"))
+        XCTAssertTrue(ScrcpyLog.isBenign("ERROR: Could not open icon image: /tmp/icons/disconnected.png"))
+
+        // 기기·서버 쪽 진짜 오류는 그대로 남는다.
+        XCTAssertFalse(ScrcpyLog.isBenign("ERROR: Could not find any USB device"))
+        XCTAssertFalse(ScrcpyLog.isBenign("ERROR: Could not listen on port 27183"))
+        XCTAssertEqual(ScrcpyLog.severity(of: "ERROR: Could not find any USB device"), .error)
+        XCTAssertEqual(ScrcpyLog.highlights(in: noise + "\nERROR: Could not find any USB device\n").count, 1)
+    }
+
     func testScrcpyLogTailReadsOnlyNewBytes() throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("mirrorqr-tests-\(UUID().uuidString).log")

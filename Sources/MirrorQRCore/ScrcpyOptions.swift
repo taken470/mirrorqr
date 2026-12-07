@@ -58,7 +58,7 @@ public struct ScrcpyOptions: Equatable {
     public var alwaysOnTop: Bool
     public var stayAwake: Bool
     public var keyboardMode: KeyboardMode
-    /// 창을 작게 줄여 써도 글자가 자글자글해지지 않게 한다 (1280p · 16M).
+    /// 창을 작게 줄여 써도 글자가 자글자글해지지 않게 한다 (1280p · 16M · OpenGL).
     /// 폰 원본 해상도를 그대로 쓰고 싶으면 끈다.
     public var crispSmallWindow: Bool
 
@@ -81,6 +81,11 @@ public struct ScrcpyOptions: Equatable {
         if crispSmallWindow {
             arguments.append("--max-size=1280")
             arguments.append("--video-bit-rate=16M")
+            // macOS 의 기본 렌더러(metal)는 SDL3 에서 트라이리니어·미프맵 축소 필터링을 하지 못해
+            // 창을 작게 줄이면 글자 가로획이 빠지고 깨진다 (Genymobile/scrcpy#40, PR #3895).
+            // OpenGL 쪽은 4.1 Core Profile 에서 미프맵·트라이리니어가 자동으로 켜지므로
+            // `--no-mipmaps` 는 넣지 않는다 (넣으면 오히려 꺼져 글자가 다시 깨진다).
+            arguments.append("--render-driver=opengl")
         }
         if turnScreenOff { arguments.append("--turn-screen-off") }
         if alwaysOnTop { arguments.append("--always-on-top") }

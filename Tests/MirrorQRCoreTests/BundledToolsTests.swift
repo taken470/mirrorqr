@@ -38,6 +38,23 @@ final class BundledToolsTests: XCTestCase {
         XCTAssertEqual(BundledTools.licensesPath(in: directory), "\(directory)/LICENSES.txt")
     }
 
+    func testIconDirectory() {
+        let directory = "/Applications/MirrorQR.app/Contents/Resources/tools"
+        let icons = BundledTools.iconDirectory(in: directory)
+        XCTAssertEqual(icons, "\(directory)/icons")
+
+        // 창 아이콘이 실제로 있을 때만 SCRCPY_ICON_DIR 로 넘긴다.
+        XCTAssertEqual(
+            BundledTools.iconDirectory(in: directory) { $0 == "\(icons)/scrcpy.png" },
+            icons
+        )
+        XCTAssertNil(BundledTools.iconDirectory(in: directory) { _ in false })
+        XCTAssertNil(BundledTools.iconDirectory(in: "") { _ in true })
+
+        XCTAssertEqual(BundledTools.windowIconName, "scrcpy.png")
+        XCTAssertEqual(BundledTools.disconnectedIconName, "disconnected.png")
+    }
+
     func testNoticeDocumentsCoverEveryReferencedFile() {
         let directory = "/Applications/MirrorQR.app/Contents/Resources/tools"
         // LICENSES.txt 가 가리키는 문서는 모두 목록에 있어야 한다.

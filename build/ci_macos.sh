@@ -57,6 +57,10 @@ else
   echo "Pillow 없음 — 저장된 Resources/AppIcon.png 를 사용합니다."
 fi
 [ -f Resources/AppIcon.png ] || { echo "아이콘이 없습니다"; exit 1; }
+# scrcpy 창 아이콘 · 연결 끊김 아이콘 (없으면 만들기만 하고, 있으면 저장된 것을 쓴다)
+if [ ! -f Resources/scrcpy.png ] || [ ! -f Resources/disconnected.png ]; then
+  python3 build/make_scrcpy_icons.py || { echo "scrcpy 아이콘을 만들지 못했습니다"; exit 1; }
+fi
 echo "::endgroup::"
 
 echo "::group::단위 테스트 (swift test)"
@@ -204,6 +208,18 @@ for doc in "${NOTICE_DOCS[@]}"; do chmod 644 "$TOOLS/$doc"; done
 
 echo "$ADB_NOTICE_SHA  $TOOLS/NOTICE-adb.txt" | shasum -a 256 -c -
 
+# scrcpy 창 아이콘 · 연결 끊김 아이콘 (tools/icons)
+#   없으면 scrcpy 가 `ERROR: Could not load disconnected icon` 같은 줄을 남겨
+#   사용자가 앱 고장으로 오해한다. AppModel 이 SCRCPY_ICON_DIR 로 이 폴더를 넘긴다.
+ICONS="$TOOLS/icons"
+mkdir -p "$ICONS"
+for icon in scrcpy.png disconnected.png; do
+  [ -f "Resources/$icon" ] || { echo "아이콘이 없습니다: Resources/$icon"; exit 1; }
+  cp -f "Resources/$icon" "$ICONS/$icon"
+  chmod 644 "$ICONS/$icon"
+done
+ls -la "$ICONS"
+
 # scrcpy — 두 아키텍처를 하나로 합쳐 본다. 안 되면 아키텍처별 파일로 둔다.
 if lipo -create "$A_DIR/scrcpy" "$X_DIR/scrcpy" -output "$TOOLS/scrcpy" 2>"$DIST/lipo.txt" \
    && lipo -archs "$TOOLS/scrcpy" | grep -q arm64 \
@@ -274,6 +290,11 @@ echo "::group::자체 점검 (실행 · 내장 도구 포함)"
 grep -q "SELFTEST OK" "$DIST/selftest.txt" || { echo "자체 점검 실패"; exit 1; }
 grep -q "번들 adb 실행" "$DIST/selftest.txt" || { echo "번들 adb 실행 점검 누락"; exit 1; }
 grep -q "번들 scrcpy 실행" "$DIST/selftest.txt" || { echo "번들 scrcpy 실행 점검 누락"; exit 1; }
+# scrcpy 가 경고 없이 창을 열려면 아이콘 두 개가 앱 번들에 있어야 한다
+for icon in "$TOOLS/icons/scrcpy.png" "$TOOLS/icons/disconnected.png"; do
+  [ -f "$icon" ] || { echo "번들 아이콘이 없습니다: $icon"; exit 1; }
+done
+grep -q "번들 scrcpy 아이콘 — " "$DIST/selftest.txt" || { echo "번들 scrcpy 아이콘 점검 누락"; exit 1; }
 
 "$APP/Contents/MacOS/$APP_NAME" --render-shots "$DIST/shots" | tee "$DIST/shots.txt"
 grep -q "SHOTS OK" "$DIST/shots.txt" || { echo "화면 캡처 실패"; exit 1; }

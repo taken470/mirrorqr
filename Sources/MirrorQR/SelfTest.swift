@@ -97,13 +97,19 @@ enum SelfTest {
         check(
             uhid.arguments(serial: "192.168.0.126:45337") == [
                 "--keyboard=uhid", "--max-size=1280", "--video-bit-rate=16M",
+                "--render-driver=opengl",
                 "--always-on-top", "--stay-awake", "--serial=192.168.0.126:45337"
             ],
             "scrcpy 인자 (UHID)"
         )
+        check(uhid.arguments().contains("--render-driver=opengl"), "작은 창 — OpenGL 렌더러")
+        check(!uhid.arguments().contains("--no-mipmaps"), "미프맵은 끄지 않는다")
         let sdk = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: false, stayAwake: false, keyboardMode: .sdk)
         check(
-            sdk.arguments() == ["--keyboard=sdk", "--max-size=1280", "--video-bit-rate=16M", "--turn-screen-off"],
+            sdk.arguments() == [
+                "--keyboard=sdk", "--max-size=1280", "--video-bit-rate=16M",
+                "--render-driver=opengl", "--turn-screen-off"
+            ],
             "scrcpy 인자 (SDK)"
         )
         let nativeResolution = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: false, stayAwake: false, crispSmallWindow: false)
@@ -111,6 +117,7 @@ enum SelfTest {
             nativeResolution.arguments() == ["--keyboard=uhid"],
             "원본 해상도 (선명한 작은 창 끔)"
         )
+        check(!nativeResolution.arguments().contains("--render-driver=opengl"), "원본 해상도면 렌더러 지정 없음")
         check(uhid.summary().contains("UHID"), "옵션 요약 UHID")
         check(sdk.summary().contains("SDK"), "옵션 요약 SDK")
 
@@ -194,6 +201,17 @@ enum SelfTest {
         check(highlights.first?.severity == .warn, "WARN 구분")
         check(highlights[1].severity == .error, "ERROR 구분")
         check(ScrcpyLog.highlights(in: "INFO: nothing to see").isEmpty, "경고 없으면 비어 있음")
+
+        // 아이콘 로드 실패는 앱 동작과 무관 — 오류로 보여 주지 않는다.
+        let iconNoise = """
+        ERROR: Could not open icon image: /Applications/MirrorQR.app/Contents/Resources/tools/icons/scrcpy.png
+        ERROR: Could not load icon
+        ERROR: Could not load disconnected icon
+        WARN: Could not set window icon: Invalid window
+        """
+        check(ScrcpyLog.highlights(in: iconNoise).isEmpty, "아이콘 로드 메시지는 오류로 보지 않음")
+        check(ScrcpyLog.isBenign("ERROR: Could not load disconnected icon"), "끊김 아이콘 메시지 무해")
+        check(!ScrcpyLog.isBenign("ERROR: Could not find any USB device"), "진짜 오류는 남긴다")
 
         var tail = ScrcpyLog.Tail()
         let tempLog = FileManager.default.temporaryDirectory
@@ -298,11 +316,23 @@ enum SelfTest {
             info("adb — \(adb ?? "없음")")
             info("scrcpy — \(scrcpy ?? "없음")")
             info("scrcpy-server — \(FileManager.default.fileExists(atPath: server) ? "있음" : "없음")")
+            let iconDirectory = BundledTools.iconDirectory(
+                in: directory,
+                exists: { FileManager.default.fileExists(atPath: $0) }
+            )
+            info("번들 scrcpy 아이콘 — \(iconDirectory ?? "없음")")
 
             if runningFromApp {
                 check(adb != nil, "번들에 adb 내장")
                 check(scrcpy != nil, "번들에 scrcpy 내장")
                 check(FileManager.default.fileExists(atPath: server), "번들에 scrcpy-server 내장")
+                check(iconDirectory != nil, "번들에 scrcpy 아이콘 내장")
+                check(
+                    FileManager.default.fileExists(
+                        atPath: "\(BundledTools.iconDirectory(in: directory))/\(BundledTools.disconnectedIconName)"
+                    ),
+                    "번들에 끊김 아이콘 내장"
+                )
                 if let adb {
                     let version = CommandRunner.run(adb, ["version"], timeout: 15).output
                     check(version.contains("Android Debug Bridge version"), "번들 adb 실행")

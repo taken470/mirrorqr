@@ -6,6 +6,7 @@ import Foundation
 ///   tools/adb              (인텔·애플 실리콘 겸용 fat 바이너리)
 ///   tools/scrcpy           (유니버설) 또는 tools/scrcpy-arm64 · tools/scrcpy-x86_64
 ///   tools/scrcpy-server    (아키텍처 공통)
+///   tools/icons/scrcpy.png · tools/icons/disconnected.png   (scrcpy 창·연결 끊김 아이콘)
 ///   tools/LICENSES.txt
 ///
 /// 다른 사람 맥에서도 터미널·Homebrew 없이 `.dmg` 하나로 돌아가게 하는 것이 목적이라
@@ -16,6 +17,13 @@ public enum BundledTools {
     public static let scrcpyName = "scrcpy"
     public static let serverName = "scrcpy-server"
     public static let licensesName = "LICENSES.txt"
+
+    /// scrcpy 가 창·연결 끊김 아이콘을 찾는 폴더(`tools/icons`)와 그 안의 파일 이름.
+    /// scrcpy 5.x 는 `SCRCPY_ICON_DIR` 에서 이 두 파일을 찾고, 없으면
+    /// `ERROR: Could not load disconnected icon` 같은 줄을 남긴다 (`app/src/icon.h`).
+    public static let iconsFolderName = "icons"
+    public static let windowIconName = "scrcpy.png"
+    public static let disconnectedIconName = "disconnected.png"
 
     /// 배포본의 `tools/`(그리고 DMG 루트)에 함께 넣는 고지·소스 문서.
     /// LICENSES.txt 가 이 문서들을 가리키므로, 하나라도 빠지면 참조가 깨진다.
@@ -75,6 +83,22 @@ public enum BundledTools {
     /// `scrcpy-server` 는 모든 아키텍처가 같은 파일을 쓴다.
     public static func serverPath(in directory: String) -> String {
         "\(directory)/\(serverName)"
+    }
+
+    /// `tools/` 안의 아이콘 폴더 경로.
+    public static func iconDirectory(in toolsDirectory: String) -> String {
+        "\(toolsDirectory)/\(iconsFolderName)"
+    }
+
+    /// scrcpy 에 넘길 `SCRCPY_ICON_DIR` 값.
+    ///
+    /// 창 아이콘이 실제로 있어야 돌려준다 — 없으면 환경변수를 주지 않고
+    /// `ScrcpyLog` 가 아이콘 오류 줄을 걸러 낸다.
+    public static func iconDirectory(in toolsDirectory: String, exists: (String) -> Bool) -> String? {
+        guard !toolsDirectory.isEmpty else { return nil }
+        let directory = iconDirectory(in: toolsDirectory)
+        guard exists("\(directory)/\(windowIconName)") else { return nil }
+        return directory
     }
 
     public static func licensesPath(in directory: String) -> String {

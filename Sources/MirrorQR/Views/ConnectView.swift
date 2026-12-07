@@ -4,6 +4,7 @@ import MirrorQRCore
 
 struct ConnectView: View {
     @ObservedObject var model: AppModel
+    @State private var isScreenDropTargeted = false
 
     var body: some View {
         PageScroll {
@@ -57,6 +58,46 @@ struct ConnectView: View {
                 }
             }
         }
+        // 창 어디에 파일을 떨어뜨려도 폰으로 보낸다 (카드 밖 드롭도 받도록 화면 전체에 건다).
+        .onDrop(of: FileDrop.types, isTargeted: $isScreenDropTargeted) { providers in
+            handleScreenDrop(providers)
+        }
+        .overlay {
+            if isScreenDropTargeted { screenDropOverlay }
+        }
+    }
+
+    /// 화면 전체 드롭 — 연결된 기기가 없으면 `sendFiles` 가 토스트로 알려 준다.
+    private func handleScreenDrop(_ providers: [NSItemProvider]) -> Bool {
+        guard !providers.isEmpty else { return false }
+        FileDrop.collect(providers) { urls in
+            guard !urls.isEmpty else { return }
+            model.sendFiles(urls)
+        }
+        return true
+    }
+
+    /// 드래그 중일 때만 보이는 안내 테두리 (드롭을 막지 않도록 히트테스트 끔).
+    private var screenDropOverlay: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Theme.accentSoft.opacity(0.12))
+                )
+            Label(
+                L10n.t("Drop to send to the phone", "놓으면 폰으로 보냅니다"),
+                systemImage: "arrow.up.doc.fill"
+            )
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(Theme.accent)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background(Capsule().fill(Theme.card))
+        }
+        .padding(10)
+        .allowsHitTesting(false)
     }
 
     // MARK: 상태

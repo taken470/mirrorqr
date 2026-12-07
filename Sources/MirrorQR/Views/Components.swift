@@ -732,6 +732,11 @@ final class DroppedURLs {
 }
 
 /// 맥 파일을 끌어다 놓거나 눌러서 폰의 Download 폴더로 보내는 영역.
+///
+/// macOS 에서 드롭이 먹히지 않던 원인은 두 가지였다.
+///  - 드롭존이 `Button` 이라 클릭 대상이 먼저 가로챘다. → 탭 제스처 + 호버·드롭 하이라이트로 분리.
+///  - `.onDrop(of: [UTType.fileURL])` 만 받아 Finder 가 보내는 `public.url` 표현을 놓쳤다.
+///    → `FileDrop.types`(fileURL + url)와 단계별 파싱(`FileDrop.collect`)을 쓴다.
 struct FileDropCard: View {
     let isEnabled: Bool
     let isTransferring: Bool
@@ -741,83 +746,77 @@ struct FileDropCard: View {
     let onPick: () -> Void
     let onDrop: ([URL]) -> Void
     @State private var isTargeted = false
+    @State private var isHovering = false
+
+    /// 드롭 중이거나 마우스를 올렸을 때 (켜져 있을 때만).
+    private var isActive: Bool { isEnabled && (isTargeted || isHovering) }
 
     private var tint: Color {
         if !isEnabled { return Theme.faint }
-        return isTargeted ? Theme.accent : Theme.subink
+        return isActive ? Theme.accent : Theme.subink
     }
 
     var body: some View {
-        Button(action: onPick) {
-            HStack(alignment: .center, spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(isTargeted ? Theme.accentSoft : Theme.softFill)
-                        .frame(width: 36, height: 36)
-                    if isTransferring {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Image(systemName: isTargeted ? "arrow.down.doc.fill" : "arrow.up.doc")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(isEnabled ? Theme.accent : Theme.faint)
-                    }
+        HStack(alignment: .center, spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(isTargeted ? Theme.accentSoft : Theme.softFill)
+                    .frame(width: 36, height: 36)
+                if isTransferring {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: isTargeted ? "arrow.down.doc.fill" : "arrow.up.doc")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(isEnabled ? Theme.accent : Theme.faint)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(isEnabled ? Theme.ink : Theme.subink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(status ?? detail)
-                        .font(Theme.caption(10.5))
-                        .foregroundColor(status == nil ? Theme.faint : Theme.warning)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "folder")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(Theme.faint)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(isTargeted ? Theme.accentSoft.opacity(0.8) : Theme.card)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .strokeBorder(
-                        tint.opacity(isTargeted ? 0.7 : 0.35),
-                        style: StrokeStyle(lineWidth: 1.5, dash: isTargeted ? [] : [6, 4])
-                    )
-            )
-            .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(isEnabled ? Theme.ink : Theme.subink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(status ?? detail)
+                    .font(Theme.caption(10.5))
+                    .foregroundColor(status == nil ? Theme.faint : Theme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "folder")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(Theme.faint)
         }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(isTargeted ? Theme.accentSoft.opacity(0.8) : Theme.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(
+                    tint.opacity(isActive ? 0.7 : 0.35),
+                    style: StrokeStyle(lineWidth: 1.5, dash: isTargeted ? [] : [6, 4])
+                )
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         .opacity(isEnabled ? 1 : 0.7)
-        .onDrop(of: [UTType.fileURL], isTargeted: $isTargeted) { providers in
+        .onTapGesture {
+            guard isEnabled else { return }
+            onPick()
+        }
+        .onHover { inside in
+            isHovering = inside && isEnabled
+        }
+        .onDrop(of: FileDrop.types, isTargeted: $isTargeted) { providers in
             guard isEnabled, !providers.isEmpty else { return false }
-            let collected = DroppedURLs()
-            let group = DispatchGroup()
-            for provider in providers {
-                group.enter()
-                _ = provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
-                    if let data = item as? Data,
-                       let url = URL(dataRepresentation: data, relativeTo: nil) {
-                        collected.append(url)
-                    } else if let url = item as? URL {
-                        collected.append(url)
-                    }
-                    group.leave()
-                }
-            }
-            group.notify(queue: .main) {
-                let urls = collected.all
+            FileDrop.collect(providers) { urls in
                 if !urls.isEmpty { onDrop(urls) }
             }
             return true
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }

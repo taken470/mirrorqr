@@ -56,12 +56,15 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
   5037 and block keyboard input. MirrorQR detects the conflict, restarts the bundled `adb` with
   `kill-server`, and offers a one-click **Clean up adb** button.
 - **Live scrcpy diagnostics** — `WARN:` / `ERROR:` lines from `scrcpy.log` are shown in the app
-  as they happen, instead of staying hidden in a file.
-- **Drag & Drop File Transfer to Phone (`Download`)** — drop files on the Connect screen (or use
-  *Send File*) and they are pushed with `adb push` to `/sdcard/Download`, then media-scanned so
-  photos, videos and music show up in Gallery · Files right away.
-- **Sharp text in small window** — `--max-size=1280 --video-bit-rate=16M` by default, so a small
-  mirror window keeps legible text instead of a blurry downscale (toggle it off for 1:1 native resolution).
+  as they happen, instead of staying hidden in a file. Harmless icon-loading lines
+  (`Could not load disconnected icon`) are filtered out, and the two icons scrcpy wants
+  (`scrcpy.png`, `disconnected.png`) ship inside the app bundle (`SCRCPY_ICON_DIR`).
+- **Drag & Drop File Transfer to Phone (`Download`)** — drop files anywhere on the Connect
+  window (or use *Send File*) and they are pushed with `adb push` to `/sdcard/Download`, then
+  media-scanned so photos, videos and music show up in Gallery · Files right away.
+- **Sharp text in small window** — `--max-size=1280 --video-bit-rate=16M --render-driver=opengl`
+  by default, so a small mirror window keeps legible text instead of a blurry downscale
+  (toggle it off for 1:1 native resolution).
 - **Port-change recovery** — stale `offline` wireless devices are pruned and reconnected on the
   new mDNS port automatically.
 - **English · 한국어 UI** — the app follows the macOS system language, including the setup guide,
@@ -71,7 +74,7 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
 
 ## Install
 
-1. Download `MirrorQR-v1.2.0.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
+1. Download `MirrorQR-v1.2.1.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
 2. The app is ad-hoc signed, so Gatekeeper asks once: **right-click the app → Open**.
    If it is still blocked:
    ```bash
@@ -156,8 +159,8 @@ DMG mount check that all eight third-party notice documents are present.
 - `--version` — print the version
 - `--selftest` — QR payload, adb/mDNS parsing, scrcpy arguments, the 14-step guide in **both
   languages**, port recovery, adb-conflict detection, scrcpy log parsing, settings migration,
-  the input-source swap state machine, and that the bundled `adb`/`scrcpy`/`scrcpy-server`
-  actually run (`SELFTEST OK`)
+  the input-source swap state machine, and that the bundled `adb`/`scrcpy`/`scrcpy-server` and
+  scrcpy window · disconnected icons really run/load (`SELFTEST OK`)
 - `--render-shots <dir>` — renders every screen in English and Korean plus the input-source
   warning, scrcpy-warning and adb-conflict states (`SHOTS OK`)
 - `--smoke` — opens the real window (`SMOKE OK`)

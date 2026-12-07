@@ -532,6 +532,15 @@ final class AppModel: ObservableObject {
         if let server = tools.scrcpyServerPath {
             environment["SCRCPY_SERVER_PATH"] = server
         }
+        // scrcpy 창 아이콘·연결 끊김 아이콘을 앱 번들(tools/icons)에서 찾게 한다.
+        // 없으면 scrcpy 가 `ERROR: Could not load disconnected icon` 을 남긴다.
+        if let toolsDirectory = tools.bundledDirectory,
+           let iconDirectory = BundledTools.iconDirectory(
+               in: toolsDirectory,
+               exists: { FileManager.default.fileExists(atPath: $0) }
+           ) {
+            environment["SCRCPY_ICON_DIR"] = iconDirectory
+        }
         environment["PATH"] = pathParts.joined(separator: ":")
         process.environment = environment
         process.standardInput = FileHandle.nullDevice
@@ -615,7 +624,8 @@ final class AppModel: ObservableObject {
         guard let data = try? Data(contentsOf: AppPaths.scrcpyLog) else { return "" }
         let slice = data.suffix(1200)
         let text = String(data: slice, encoding: .utf8) ?? ""
-        let lines = text.split(separator: "\n").map(String.init).filter { !$0.isEmpty }
+        let lines = text.split(separator: "\n").map(String.init)
+            .filter { !$0.isEmpty && !ScrcpyLog.isBenign($0) }
         return lines.suffix(2).joined(separator: " · ")
     }
 
@@ -977,6 +987,11 @@ final class AppModel: ObservableObject {
 
     /// 드롭·선택된 파일들을 `adb push` 로 폰의 Download 폴더에 보낸다.
     func sendFiles(_ urls: [URL]) {
+        guard !isTransferring else {
+            FileDrop.discardTemporaryCopies(in: urls)
+            showToast(L10n.t("Waiting for the previous files", "먼저 보내는 파일이 끝나기를 기다려 주세요"))
+            return
+        }
         guard let adbPath = tools.adbPath else {
             showToast(L10n.t(
                 "Mirroring tools are missing — please download the app again",
@@ -994,6 +1009,7 @@ final class AppModel: ObservableObject {
             return exists && !directory.boolValue
         }
         guard !files.isEmpty else {
+            FileDrop.discardTemporaryCopies(in: urls)
             showToast(L10n.t("No files to send", "보낼 파일이 없습니다"))
             return
         }
@@ -1031,6 +1047,8 @@ final class AppModel: ObservableObject {
                 } else {
                     failed.append(name)
                 }
+                // 드롭 때문에 임시로 복사해 둔 파일이면 보낸 뒤 지운다.
+                FileDrop.removeTemporaryCopy(for: url)
             }
 
             let sentFinal = sent

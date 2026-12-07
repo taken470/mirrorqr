@@ -17,6 +17,7 @@ final class ConfigTests: XCTestCase {
                 "--keyboard=uhid",
                 "--max-size=1280",
                 "--video-bit-rate=16M",
+                "--render-driver=opengl",
                 "--always-on-top",
                 "--stay-awake",
                 "--serial=192.168.0.42:37123"
@@ -24,7 +25,10 @@ final class ConfigTests: XCTestCase {
         )
 
         let bare = ScrcpyOptions(turnScreenOff: false, alwaysOnTop: false, stayAwake: false)
-        XCTAssertEqual(bare.arguments(), ["--keyboard=uhid", "--max-size=1280", "--video-bit-rate=16M"])
+        XCTAssertEqual(
+            bare.arguments(),
+            ["--keyboard=uhid", "--max-size=1280", "--video-bit-rate=16M", "--render-driver=opengl"]
+        )
 
         let all = ScrcpyOptions(turnScreenOff: true, alwaysOnTop: true, stayAwake: true)
         XCTAssertEqual(
@@ -33,6 +37,7 @@ final class ConfigTests: XCTestCase {
                 "--keyboard=uhid",
                 "--max-size=1280",
                 "--video-bit-rate=16M",
+                "--render-driver=opengl",
                 "--turn-screen-off",
                 "--always-on-top",
                 "--stay-awake"
@@ -48,6 +53,10 @@ final class ConfigTests: XCTestCase {
         let crisp = ScrcpyOptions(crispSmallWindow: true).arguments()
         XCTAssertTrue(crisp.contains("--max-size=1280"))
         XCTAssertTrue(crisp.contains("--video-bit-rate=16M"))
+        // macOS 기본 렌더러(metal)는 작은 창에서 글자 가로획을 빠뜨린다 — OpenGL 로 바꾼다.
+        XCTAssertTrue(crisp.contains("--render-driver=opengl"))
+        // OpenGL 에서는 미프맵이 자동으로 켜지므로 직접 끄면 안 된다.
+        XCTAssertFalse(crisp.contains("--no-mipmaps"))
 
         // 원본 고해상도를 1:1로 쓰고 싶으면 끌 수 있다.
         let native = ScrcpyOptions(crispSmallWindow: false)
@@ -55,6 +64,7 @@ final class ConfigTests: XCTestCase {
         let arguments = native.arguments()
         XCTAssertFalse(arguments.contains { $0.hasPrefix("--max-size") })
         XCTAssertFalse(arguments.contains { $0.hasPrefix("--video-bit-rate") })
+        XCTAssertFalse(arguments.contains { $0.hasPrefix("--render-driver") })
         XCTAssertEqual(arguments, ["--keyboard=uhid", "--always-on-top", "--stay-awake"])
     }
 

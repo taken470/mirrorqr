@@ -54,12 +54,15 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
   키보드까지 막힙니다. MirrorQR 가 충돌을 감지해 내장 `adb` 로 `kill-server` 후 다시 시작하고,
   **adb 정리** 버튼을 보여 줍니다.
 - **scrcpy 진단 실시간 표시** — `scrcpy.log` 의 `WARN:`/`ERROR:` 줄이 파일에만 남지 않고 앱
-  화면에 바로 뜹니다.
-- **드래그 앤 드롭 파일 전송** — 연결 화면에 파일을 끌어다 놓거나(또는 *파일 보내기*) 고르면
-  `adb push` 로 폰의 `/sdcard/Download` 에 보내고, 사진·영상·음악은 미디어 스캔까지 알려
+  화면에 바로 뜹니다. 동작에 영향이 없는 아이콘 로드 줄(`Could not load disconnected icon`)은
+  걸러 내고, scrcpy 가 찾는 아이콘 두 개(`scrcpy.png`·`disconnected.png`)는 앱 번들에
+  함께 넣어 `SCRCPY_ICON_DIR` 로 넘깁니다.
+- **드래그 앤 드롭 파일 전송** — 연결 화면 어디에나 파일을 끌어다 놓거나(또는 *파일 보내기*)
+  고르면 `adb push` 로 폰의 `/sdcard/Download` 에 보내고, 사진·영상·음악은 미디어 스캔까지 알려
   갤러리·파일 앱에 바로 뜹니다.
-- **작은 창 글자 선명하게** — 기본값 `--max-size=1280 --video-bit-rate=16M`. 창을 작게 줄여 써도
-  글자가 또렷하고, 끄면 폰 원본 해상도 1:1로 보냅니다.
+- **작은 창 글자 선명하게** — 기본값 `--max-size=1280 --video-bit-rate=16M --render-driver=opengl`.
+  창을 작게 줄여 써도 글자가 또렷하고, 끄면 폰 원본 해상도 1:1로 보냅니다. (macOS 기본
+  metal 렌더러는 축소 필터링을 못 해 글자 가로획이 빠지므로 OpenGL 로 그립니다.)
 - **포트 변경 복구** — `offline` 으로 남은 무선 기기를 정리하고 새 mDNS 포트로 자동 재연결합니다.
 - **영어 · 한국어 UI** — 안내 14단계, 메뉴, 알림, 오류 문구까지 macOS 시스템 언어를 따릅니다.
 - **개인정보** — 화면·연락처·파일을 저장하거나 보내지 않습니다. 설정값만 `UserDefaults` 에,
@@ -67,7 +70,7 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
 
 ## 설치
 
-1. Releases 에서 `MirrorQR-v1.2.0.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
+1. Releases 에서 `MirrorQR-v1.2.1.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
 2. ad-hoc 서명이라 처음 한 번 Gatekeeper 가 묻습니다 — 앱을 **오른쪽 클릭 → 「열기」**.
    그래도 막히면:
    ```bash
@@ -149,7 +152,7 @@ bash build/ci_macos.sh     # dist/MirrorQR.app, .zip, .dmg, dist/shots/{en,ko}/*
 - `--version` — 버전 출력
 - `--selftest` — QR 페이로드, adb/mDNS 파싱, scrcpy 인자, **두 언어**의 안내 14단계, 포트 복구,
   adb 충돌 감지, scrcpy 로그 파싱, 설정 이전, 입력기 전환·복원 상태 기계, 그리고 번들
-  `adb`·`scrcpy`·`scrcpy-server` 가 실제로 실행되는지 검사 (`SELFTEST OK`)
+  `adb`·`scrcpy`·`scrcpy-server`·아이콘이 실제로 실행·적재되는지 검사 (`SELFTEST OK`)
 - `--render-shots <폴더>` — 모든 화면을 영어·한국어로, 그리고 입력기 경고·scrcpy 경고·adb 충돌
   화면까지 그립니다 (`SHOTS OK`)
 - `--smoke` — 실제 창을 띄워 봅니다 (`SMOKE OK`)
@@ -164,8 +167,11 @@ Sources/MirrorQRCore/    로직: QR 페이로드, adb/mDNS 파싱, 도구 경로
 Sources/MirrorQR/        앱: SwiftUI 화면, AppModel, Bonjour, adb 실행,
                          InputSourceMonitor/Guard (Carbon TIS)
 Tests/MirrorQRCoreTests/ 단위 테스트
-Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENSE-*.txt
+Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENSE-*.txt ·
+                         AppIcon.png · scrcpy.png · disconnected.png
 build/ci_macos.sh        macOS 빌드·도구 내장·점검·패키징
+build/make_icon.py       앱 아이콘 생성 (Pillow)
+build/make_scrcpy_icons.py  scrcpy 창 아이콘·끊김 아이콘 생성
 docs/                    MirrorQR-demo.gif · screenshot-en/ko.png
 ```
 
