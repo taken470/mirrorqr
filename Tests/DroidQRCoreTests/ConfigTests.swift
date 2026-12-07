@@ -60,7 +60,12 @@ final class ConfigTests: XCTestCase {
             pathDirectories: ["/usr/bin"],
             bundledDirectory: directory
         )
-        XCTAssertEqual(candidates.first, "\(directory)/scrcpy")
+        XCTAssertEqual(candidates.last, "\(directory)/scrcpy")
+        #if arch(arm64)
+        XCTAssertEqual(candidates.first, "\(directory)/scrcpy-arm64")
+        #elseif arch(x86_64)
+        XCTAssertEqual(candidates.first, "\(directory)/scrcpy-x86_64")
+        #endif
         XCTAssertTrue(candidates.contains("/opt/homebrew/bin/scrcpy"), "시스템 설치는 폴백으로 남는다")
         XCTAssertEqual(Set(candidates).count, candidates.count, "중복이 없어야 함")
     }
