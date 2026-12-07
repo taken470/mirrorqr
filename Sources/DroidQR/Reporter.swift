@@ -180,7 +180,7 @@ enum Reporter {
 
         model.section = .guide
         shoot("03-guide", size: CGSize(width: 1000, height: 700), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
-        shoot("03b-guide-full", size: CGSize(width: 1000, height: 1580), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
+        shoot("03b-guide-full", size: CGSize(width: 1000, height: 2000), view: AnyView(RootView(model: model).environment(\.snapshotRendering, true)))
 
         if let qr = model.qrImage, let data = Snapshot.pngData(qr) {
             try? data.write(to: url.appendingPathComponent("04-qr.png"))

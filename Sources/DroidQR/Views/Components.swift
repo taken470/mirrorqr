@@ -347,7 +347,7 @@ struct TimelineRow: View {
                 }
                 if !isLast {
                     Rectangle()
-                        .fill(Theme.stroke)
+                        .fill(Color.primary.opacity(0.10))
                         .frame(width: 1.5)
                         .frame(maxHeight: .infinity)
                         .padding(.vertical, 3)
