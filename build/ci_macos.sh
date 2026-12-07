@@ -336,6 +336,25 @@ for doc in "${NOTICE_DOCS[@]}"; do
 done
 echo "고지 문서 ${#NOTICE_DOCS[@]}종을 앱 번들 tools/ 와 DMG 루트에 모두 넣었습니다"
 echo "::endgroup::"
+
+# 실제 DMG 를 붙여 루트에 고지 문서가 보이는지 확인한다 (사용자가 고지문을 찾는 자리).
+MOUNT_POINT="$(mktemp -d)"
+if hdiutil attach "$DMG" -readonly -nobrowse -noautoopen -mountpoint "$MOUNT_POINT" > "$DIST/dmg-attach.txt" 2>&1; then
+  echo "--- DMG 루트"
+  ls -la "$MOUNT_POINT" | tee -a "$DIST/dmg-attach.txt"
+  for doc in "${NOTICE_DOCS[@]}"; do
+    if [ ! -f "$MOUNT_POINT/$doc" ]; then
+      echo "DMG 루트에 고지 문서가 없습니다: $doc"
+      hdiutil detach "$MOUNT_POINT" -force >/dev/null 2>&1 || true
+      exit 1
+    fi
+  done
+  echo "DMG 루트에서 고지 문서 ${#NOTICE_DOCS[@]}종 확인"
+  hdiutil detach "$MOUNT_POINT" -force > "$DIST/dmg-detach.txt" 2>&1 || true
+else
+  echo "DMG 를 바로 붙이지 못했습니다 — 스테이지 검증 결과로 갈음합니다 (dist/dmg-attach.txt 참고)"
+fi
+rmdir "$MOUNT_POINT" 2>/dev/null || true
 rm -rf "$STAGE"
 
 ( cd "$DIST" && shasum -a 256 "$(basename "$ZIP")" "$(basename "$DMG")" | tee sha256.txt )
