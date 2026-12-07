@@ -291,7 +291,7 @@ public enum SetupGuide {
         case .other:
             wifiStep = DraftStep(
                 title: "같은 와이파이에 계속 있게",
-                detail: "폰과 맥이 같은 와이파이에 있어야 합니다. 폰이 다른 와이파이로 바뀌거나 VPN이 켜지면 연결이 끊깁니다. 공유기의 「기기 간 통신 차단(AP 격리)」도 꺼져 있어야 합니다.",
+                detail: "폰과 맥이 같은 와이파이에 있어야 합니다. 폰이 다른 와이파이로 바뀌거나 VPN이 켜지면 연결이 끊깁니다. 공유기의 「기기 간 통신 차단(AP 격리)」도 꺼져 있어야 합니다. 공유기가 폰을 자꾸 새 기기로 보면 Wi-Fi 고급 설정에서 MAC 주소 유형을 「휴대전화 MAC」으로 바꿔 보세요.",
                 path: "설정 › Wi-Fi"
             )
             powerStep = DraftStep(
