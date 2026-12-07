@@ -166,7 +166,7 @@ Sources/MirrorQR/        앱: SwiftUI 화면, AppModel, Bonjour, adb 실행,
 Tests/MirrorQRCoreTests/ 단위 테스트
 Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENSE-*.txt
 build/ci_macos.sh        macOS 빌드·도구 내장·점검·패키징
-docs/                    demo.gif · 스크린샷
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png
 ```
 
 ## 제3자 소프트웨어

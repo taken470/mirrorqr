@@ -174,7 +174,7 @@ Sources/MirrorQR/        app: SwiftUI screens, AppModel, Bonjour, adb runner,
 Tests/MirrorQRCoreTests/ unit tests
 Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENSE-*.txt
 build/ci_macos.sh        macOS build · bundle · check · package
-docs/                    demo.gif · screenshots
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png
 ```
 
 ## Third-party software
