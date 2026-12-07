@@ -334,12 +334,17 @@ final class AppModel: ObservableObject {
             var targetSerial = serial
             var notes: [String] = []
 
+            var recoveredDevice: AdbDevice? = nil
+            var gaveUp = false
             if needsRecovery {
                 // offline 으로 남은 주소 대신 mDNS 가 알려 준 새 포트로 붙는다.
                 let result = client.recoverWireless(preferredSerial: serial)
                 notes.append(contentsOf: result.notes)
+                recoveredDevice = result.device
                 if let recovered = result.device {
                     targetSerial = recovered.id
+                } else {
+                    gaveUp = true
                 }
             } else if let endpoint = Endpoint.parse(serial) {
                 let output = client.connect(endpoint)
@@ -354,12 +359,22 @@ final class AppModel: ObservableObject {
             }
 
             let finishedNotes = notes
+            let gaveUpFinal = gaveUp
+            let recoveredFinal = recoveredDevice
+            let finalSerial = targetSerial
             DispatchQueue.main.async {
                 for note in finishedNotes { self.appendLog(note) }
-                if let recovered = self.devices.first(where: { $0.id == targetSerial }) {
-                    self.selectedDeviceID = recovered.id
+                if gaveUpFinal {
+                    self.mirrorState = .failed("폰을 다시 찾지 못했습니다 — 폰의 무선 디버깅을 껐다 켜 주세요")
+                    self.showToast("폰을 다시 찾지 못했습니다")
+                    return
                 }
-                self.launchScrcpy(scrcpy: scrcpy, adbPath: adbPath, serial: targetSerial, options: options)
+                if let recovered = recoveredFinal {
+                    self.selectedDeviceID = recovered.id
+                } else if let found = self.devices.first(where: { $0.id == finalSerial }) {
+                    self.selectedDeviceID = found.id
+                }
+                self.launchScrcpy(scrcpy: scrcpy, adbPath: adbPath, serial: finalSerial, options: options)
             }
         }
     }

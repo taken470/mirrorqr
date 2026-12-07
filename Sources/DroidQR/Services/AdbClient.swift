@@ -81,6 +81,7 @@ struct AdbClient {
         }
         if targets.isEmpty, let preferredSerial,
            let endpoint = Endpoint.parse(preferredSerial),
+           !stale.contains(preferredSerial),     // 방금 지운 옛 주소를 다시 붙이지 않는다
            !list.contains(where: { $0.id == preferredSerial }) {
             // mDNS 광고가 없어도 마지막 주소로 한 번 시도한다.
             targets.append(endpoint)
