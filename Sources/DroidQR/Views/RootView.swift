@@ -63,7 +63,7 @@ struct SidebarView: View {
                 ForEach(AppSection.allCases) { section in
                     NavItem(section: section, isSelected: model.section == section) {
                         model.section = section
-                        if section == .pairing, !model.phase.isBusy, model.phase != .paired {
+                        if section == .pairing, !model.phase.isBusy, !isPaired {
                             model.beginPairing()
                         }
                     }
@@ -83,6 +83,11 @@ struct SidebarView: View {
         }
         .frame(width: 218)
         .background(Theme.sidebar)
+    }
+
+    private var isPaired: Bool {
+        if case .paired = model.phase { return true }
+        return false
     }
 
     private var missingToolsCallout: some View {

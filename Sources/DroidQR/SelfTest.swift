@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import DroidQRCore
 
 /// 앱 안에서 핵심 로직과 화면 렌더링을 스스로 점검한다 (`--selftest`).

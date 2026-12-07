@@ -73,10 +73,10 @@ final class BonjourBrowser: NSObject, NetServiceBrowserDelegate, NetServiceDeleg
             return Endpoint(host: host, port: service.port)
         }
         // 주소를 못 읽으면 .local 이름으로 시도한다.
-        if !service.hostName.isEmpty {
-            let host = service.hostName.hasSuffix(".")
-                ? String(service.hostName.dropLast())
-                : service.hostName
+        if let hostName = service.hostName, !hostName.isEmpty {
+            let host = hostName.hasSuffix(".")
+                ? String(hostName.dropLast())
+                : hostName
             return Endpoint(host: host, port: service.port)
         }
         return nil
