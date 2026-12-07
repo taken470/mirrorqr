@@ -23,7 +23,12 @@ echo "버전: $VERSION build $BUILD_NUMBER · 번들: $BUNDLE_ID"
 echo "::endgroup::"
 
 echo "::group::아이콘"
-python3 build/make_icon.py
+if python3 -c "import PIL" >/dev/null 2>&1; then
+  python3 build/make_icon.py
+else
+  echo "Pillow 없음 — 저장된 Resources/AppIcon.png 를 사용합니다."
+fi
+[ -f Resources/AppIcon.png ] || { echo "아이콘이 없습니다"; exit 1; }
 echo "::endgroup::"
 
 echo "::group::단위 테스트 (swift test)"
