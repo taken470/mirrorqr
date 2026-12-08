@@ -6,7 +6,8 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Changelog](https://img.shields.io/badge/changelog-v1.2.7-lightgrey)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/changelog-v1.2.8-lightgrey)](CHANGELOG.md)
+[![FAQ](https://img.shields.io/badge/FAQ-setup%20%C2%B7%20mouse%20%C2%B7%20texts-blue)](FAQ.md)
 [![한국어](https://img.shields.io/badge/README-한국어-blue)](README.ko.md)
 
 Put your Android phone on the Mac and type on it with the Mac keyboard — the way iPhone
@@ -15,6 +16,11 @@ Mirroring works on macOS Sequoia, but for Android. Wireless debugging is set up 
 `adb` commands to memorize.
 
 <img src="docs/MirrorQR-demo.gif" width="820" alt="MirrorQR demo">
+
+> **Something not working?** Every maker's setup path and the fixed order of steps — no mouse,
+> no letters, `protocol fault`, black screens — is in the **[FAQ](FAQ.md)** (한국어:
+> **[FAQ.ko.md](FAQ.ko.md)**). The same answers are inside the app under *First setup* →
+> *Frequently asked questions*.
 
 > [!CAUTION]
 > **Letters not typing? Switch the Mac input source to `ABC` (English), then press `Shift+Space`
@@ -25,6 +31,17 @@ Mirroring works on macOS Sequoia, but for Android. Wireless debugging is set up 
 > input when you leave (Connection options → *Auto-switch Mac input to ABC*).
 
 ![Connect screen](docs/screenshot-en.png)
+
+## What's new in 1.2.8
+
+- **Blocked input is now named on screen** — when scrcpy writes
+  `… to have the INJECT_EVENTS permission` / *Make sure you have enabled "USB debugging (Security
+  Settings)"*, MirrorQR shows an orange banner on **Connect**: *Mouse & keyboard blocked
+  (Xiaomi/POCO)*, with the exact phone path and a button to the guide.
+- **FAQ inside the app** — *First setup* ends with ten expandable answers: Samsung, Xiaomi/POCO/
+  Redmi (HyperOS) and Pixel setup paths, no-mouse, letters-only, `protocol fault`, black DRM
+  screens, screen-off shortcuts, file transfer and small-window sharpness.
+- **FAQ.md · FAQ.ko.md** — the same answers, longer, in the repository, linked from both READMEs.
 
 ## What's new in 1.2.7
 

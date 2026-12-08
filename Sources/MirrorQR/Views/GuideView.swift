@@ -24,6 +24,7 @@ struct GuideView: View {
                     sectionCard(section, tag: model.deviceBrand.shortTitle)
                 }
                 troubleCard
+                FAQCard()
             }
         }
     }
@@ -338,6 +339,8 @@ struct GuideView: View {
             }
         }
     }
+
+    // MARK: 막힐 때 — 한 줄 안내
 
     private func troubleRow(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {

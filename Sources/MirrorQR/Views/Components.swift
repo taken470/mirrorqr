@@ -561,6 +561,8 @@ struct WarningBanner: View {
     let title: String
     let detail: String
     var symbol: String = "exclamationmark.triangle.fill"
+    /// 아이콘·테두리 색. 기본은 빨강, 주황 안내에는 Theme.warning 을 넘긴다.
+    var tint: Color = Theme.alert
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
 
@@ -568,16 +570,16 @@ struct WarningBanner: View {
         HStack(alignment: .top, spacing: 11) {
             ZStack {
                 Circle()
-                    .fill(Theme.alert.opacity(0.14))
+                    .fill(tint.opacity(0.14))
                     .frame(width: 26, height: 26)
                 Image(systemName: symbol)
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(Theme.alert)
+                    .foregroundColor(tint)
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.alert)
+                    .foregroundColor(tint)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
                     .font(Theme.caption(11))
@@ -592,12 +594,160 @@ struct WarningBanner: View {
         }
         .padding(12)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.alert.opacity(0.09))
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tint.opacity(0.09))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Theme.alert.opacity(0.28), lineWidth: 1)
+                .strokeBorder(tint.opacity(0.28), lineWidth: 1)
         )
+    }
+}
+
+/// 자주 묻는 질문 카드 — 처음 설정 화면과 캡처가 같은 뷰를 쓴다.
+struct FAQCard: View {
+    var body: some View {
+        Card(padding: 17) {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 8) {
+                    Image(systemName: "questionmark.bubble")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.accent)
+                    Text(FAQ.title)
+                        .font(Theme.heading(13.5))
+                        .foregroundColor(Theme.ink)
+                    Spacer(minLength: 6)
+                    Text("\(FAQ.items.count)")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .foregroundColor(Theme.subink)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1.5)
+                        .background(Capsule().fill(Theme.softFill))
+                }
+                Text(FAQ.subtitle)
+                    .font(Theme.caption(10.5))
+                    .foregroundColor(Theme.subink)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(FAQ.items) { item in
+                        if item.id != FAQ.items.first?.id {
+                            Rectangle()
+                                .fill(Theme.stroke)
+                                .frame(height: 1)
+                        }
+                        FAQRow(item: item, initiallyExpanded: item.id == FAQ.items.first?.id)
+                    }
+                }
+
+                HStack(spacing: 5) {
+                    Image(systemName: "doc.text")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(Theme.faint)
+                    Text(FAQ.documentHint)
+                        .font(Theme.caption(10))
+                        .foregroundColor(Theme.faint)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+}
+
+/// 자주 묻는 질문 한 줄 — 누르면 펼쳐지는 카드.
+struct FAQRow: View {
+    let item: FAQItem
+    var initiallyExpanded: Bool = false
+
+    @State private var expanded: Bool
+
+    init(item: FAQItem, initiallyExpanded: Bool = false) {
+        self.item = item
+        self.initiallyExpanded = initiallyExpanded
+        _expanded = State(initialValue: initiallyExpanded)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.16)) { expanded.toggle() }
+            } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(expanded ? Theme.accentSoft : Theme.softFill)
+                            .frame(width: 26, height: 26)
+                        Image(systemName: item.symbol)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(expanded ? Theme.accent : Theme.subink)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.question)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(item.summary)
+                            .font(Theme.caption(10.5))
+                            .foregroundColor(Theme.subink)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(Theme.faint)
+                        .rotationEffect(.degrees(expanded ? 180 : 0))
+                        .padding(.top, 3)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(item.paragraphs.indices, id: \.self) { index in
+                        Text(item.paragraphs[index])
+                            .font(Theme.caption(11))
+                            .foregroundColor(Theme.subink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !item.steps.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(item.steps.indices, id: \.self) { index in
+                                HStack(alignment: .top, spacing: 7) {
+                                    Text("\(index + 1)")
+                                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                                        .foregroundColor(Theme.accent)
+                                        .frame(width: 15, height: 15)
+                                        .background(Circle().fill(Theme.accentSoft))
+                                    Text(item.steps[index])
+                                        .font(Theme.caption(11))
+                                        .foregroundColor(Theme.ink.opacity(0.86))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    }
+                    if let path = item.path {
+                        HStack(spacing: 5) {
+                            Image(systemName: "arrow.turn.down.right")
+                                .font(.system(size: 7.5, weight: .bold))
+                                .foregroundColor(Theme.accent)
+                            Text(path)
+                                .font(Theme.monospacedSmall)
+                                .foregroundColor(Theme.subink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3.5)
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.softFill))
+                    }
+                }
+                .padding(.top, 9)
+                .padding(.leading, 36)
+            }
+        }
     }
 }
 

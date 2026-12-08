@@ -14,6 +14,55 @@ place.
 
 ---
 
+## v1.2.8 — 8 December 2026
+
+**Blocked input named on screen — and every setup path in one FAQ**
+
+<img src="docs/update-v1.2.8-card.png" width="720" alt="MirrorQR v1.2.8 update card (Korean UI)">
+
+### When the phone refuses input, the app now says so
+
+- On Xiaomi, POCO and Redmi (HyperOS/MIUI) with *USB debugging (Security settings)* off — or on but
+  never rebooted — the picture mirrors fine while clicks and keys are dropped. scrcpy writes
+  `… to have the INJECT_EVENTS permission` and *Make sure you have enabled "USB debugging (Security
+  Settings)" and then rebooted your device* into its log, which nobody reads.
+- MirrorQR now watches those lines while mirroring (and the failure message when a session ends)
+  and puts an **orange banner at the top of Connect**: *Mouse & keyboard blocked (Xiaomi/POCO) —
+  enable “USB debugging (Security Settings)” in Developer options and reboot your phone once.*
+  The banner carries the phone path and a button into First setup. The app cannot flip the switch —
+  only the phone can.
+- The same lines stay in *scrcpy warnings · errors*, so nothing is hidden from the log.
+
+### Ten answers inside the app
+
+- *First setup* now ends with **Frequently asked questions**, ten expandable cards:
+  - setup paths for **Samsung Galaxy**, **Xiaomi · POCO · Redmi (HyperOS/MIUI)** and **Google
+    Pixel** — where Developer options and Wireless debugging hide on each, which switches to turn
+    on, and which ones a reboot switches off;
+  - **no mouse or keyboard** (INJECT_EVENTS, security switch, one reboot);
+  - **letters only missing** (Mac input source ABC, Shift+Space in the window, UHID ↔ SDK);
+  - **`protocol fault`** — scan from Wireless debugging, *Use device MAC*, macOS **Local Network**
+    permission, **Restart adb**, IP·code pairing or one-time USB;
+  - **black DRM screens** (Netflix, OTT, banking — `FLAG_SECURE`, every mirroring tool);
+  - **phone screen off** (`Option (Alt) + O` / `Option (Alt) + Shift + O`);
+  - **file transfer** (drag anywhere → `/sdcard/Download`) and **small-window sharpness**
+    (HEVC · OpenGL, full resolution, 24 Mbps).
+
+### FAQ.md and FAQ.ko.md
+
+- The same answers, longer, with the exact menu paths and the order of fixes, in
+  [`FAQ.md`](FAQ.md) and [`FAQ.ko.md`](FAQ.ko.md), linked from the top of both READMEs.
+
+### Verified
+
+- New unit tests (`FAQTests`, 11 cases) cover the detector on the real Xiaomi log line, case and
+  settings/settings variants, normal lines, banner text in both languages, the ten FAQ items and
+  their key phrases, and check that `FAQ.md` · `FAQ.ko.md` exist with ten sections and are linked
+  from the READMEs.
+- `--selftest` checks the same rules in both languages and renders the new banner and FAQ card;
+  macOS CI (GitHub Actions) rendered every screen again, including `09-inject-events` and
+  `10-guide-faq` in English and Korean.
+
 ## v1.2.7 — 8 December 2026
 
 **Pairing that survives a stale adb — and a restart button you can press**

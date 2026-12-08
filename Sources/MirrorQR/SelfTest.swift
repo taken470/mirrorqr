@@ -316,7 +316,65 @@ enum SelfTest {
         check(tail.readNew(from: tempLog).contains("INFO: start"), "처음부터 다시 읽기")
         try? FileManager.default.removeItem(at: tempLog)
 
-        // 맥 → 폰 파일 전송 경로
+        // v1.2.8 — 입력 주입(INJECT_EVENTS) 차단 자동 감지 · 앱 안 자주 묻는 질문(FAQ)
+    let injectLine = "Caused by: java.lang.SecurityException: Injecting input events requires the caller (or the source of the instrumentation, if any) to have the INJECT_EVENTS permission."
+    check(InputInjectionBlock.isBlocked(in: injectLine), "INJECT_EVENTS 차단 감지")
+    check(
+        InputInjectionBlock.isBlocked(in: "Make sure you have enabled \"USB debugging (Security Settings)\" and then rebooted your device."),
+        "보안 설정 안내 문구 감지"
+    )
+    check(
+        InputInjectionBlock.isBlocked(in: "Make sure you have enabled \"USB debugging (Security settings)\""),
+        "보안 설정 문구 감지 — 소문자 settings"
+    )
+    check(InputInjectionBlock.isBlocked(in: ScrcpyLog.highlights(in: injectLine).map(\.text)), "WARN·ERROR 목록에서도 감지")
+    check(!InputInjectionBlock.isBlocked(in: "INFO: Renderer: opengl"), "정상 로그는 차단 아님")
+    check(!InputInjectionBlock.isBlocked(in: ""), "빈 로그는 차단 아님")
+    check(!InputInjectionBlock.isBlocked(in: "ERROR: Could not find any USB device"), "다른 오류는 차단 아님")
+
+    for language in AppLanguage.allCases {
+        L10n.setLanguage(language)
+        let korean = language == .ko
+        let faq = FAQ.items
+        check(faq.count == 10, "FAQ 10항목 — \(language.rawValue)")
+        check(Set(faq.map(\.id)).count == faq.count, "FAQ 항목 이름 중복 없음 — \(language.rawValue)")
+        check(
+            faq.allSatisfy { !$0.question.isEmpty && !$0.summary.isEmpty && !$0.paragraphs.isEmpty },
+            "FAQ 질문·요약·설명 채워짐 — \(language.rawValue)"
+        )
+        check(faq.contains { $0.id == "input-blocked" && !$0.steps.isEmpty }, "입력 차단 항목에 해결 순서 — \(language.rawValue)")
+        check(faq.contains { $0.id == "screen-off" }, "화면 끄기 항목 — \(language.rawValue)")
+        let faqText = faq.map { item in
+            [item.question, item.summary, item.paragraphs.joined(separator: " "), item.steps.joined(separator: " "), item.path ?? ""]
+                .joined(separator: " ")
+        }.joined(separator: "\n").lowercased()
+        for (needle, label) in [
+            ("inject_events", "INJECT_EVENTS"),
+            ("shift+space", "Shift+Space"),
+            ("protocol fault", "protocol fault"),
+            ("flag_secure", "FLAG_SECURE"),
+            ("option", "Option 단축키"),
+            ("/sdcard/download", "/sdcard/Download"),
+            ("uhid", "UHID"),
+            (korean ? "보안 설정" : "security settings", "보안 설정 항목"),
+            (korean ? "로컬 네트워크" : "local network", "로컬 네트워크 항목"),
+            (korean ? "기기 mac 사용" : "use device mac", "기기 MAC 사용"),
+            (korean ? "추가 설정" : "additional settings", "개발자 옵션 경로"),
+            (korean ? "권한 모니터링" : "permission monitoring", "권한 모니터링"),
+            (korean ? "재부팅" : "reboot", "1회 재부팅")
+        ] {
+            check(faqText.contains(needle), "FAQ — \(label) (\(language.rawValue))")
+        }
+        check(InputInjectionBlock.title.contains(korean ? "마우스" : "Mouse"), "입력 차단 배너 제목 — \(language.rawValue)")
+        check(
+            korean ? InputInjectionBlock.detail.contains("USB 디버깅(보안 설정)") : InputInjectionBlock.detail.contains("USB debugging (Security Settings)"),
+            "입력 차단 배너 본문 — \(language.rawValue)"
+        )
+        check(InputInjectionBlock.detail.contains(korean ? "재부팅" : "reboot"), "입력 차단 배너 — 1회 재부팅 — \(language.rawValue)")
+    }
+    L10n.setLanguage(.ko)
+
+    // 맥 → 폰 파일 전송 경로
         check(FileTransfer.remotePath(for: "photo.jpg") == "/sdcard/Download/photo.jpg", "파일 전송 경로")
         check(FileTransfer.remotePath(for: "a/b:c.png") == "/sdcard/Download/a_b_c.png", "파일 이름 정리")
         check(FileTransfer.isMedia("clip.MP4") && !FileTransfer.isMedia("notes.pdf"), "미디어 스캔 대상 구분")
@@ -580,6 +638,34 @@ enum SelfTest {
                 check(colors > 100, "연결 화면이 그려짐 — \(language.rawValue) (색 \(colors))")
             } else {
                 check(false, "연결 화면 렌더링 — \(language.rawValue)")
+            }
+
+            // 입력 주입 차단 배너가 연결 화면 위에 실제로 그려지는지
+            let blocked = AppModel(preview: true)
+            blocked.previewScrcpyHighlights([
+                ScrcpyLog.Entry(severity: .error, text: injectLine)
+            ])
+            check(blocked.showsInputBlockedBanner, "입력 차단 배너 상태 — \(language.rawValue)")
+            let blockedView = AnyView(ConnectView(model: blocked).background(Theme.canvas))
+            if let image = Snapshot.image(of: blockedView, size: CGSize(width: 782, height: 900)) {
+                check(Snapshot.distinctColorCount(image) > 100, "입력 차단 배너 화면이 그려짐 — \(language.rawValue)")
+            } else {
+                check(false, "입력 차단 배너 렌더링 — \(language.rawValue)")
+            }
+            let failed = AppModel(preview: true)
+            failed.previewFailure(injectLine)
+            check(failed.showsInputBlockedBanner, "실패 문구만 있어도 차단 배너 — \(language.rawValue)")
+
+            // 처음 설정의 FAQ 카드가 그려지는지 (펼친 항목 포함)
+            let guide = AppModel(preview: true)
+            guide.section = .guide
+            if let image = Snapshot.image(
+                of: AnyView(GuideView(model: guide).background(Theme.canvas)),
+                size: CGSize(width: 900, height: 1500)
+            ) {
+                check(Snapshot.distinctColorCount(image) > 100, "처음 설정 FAQ 화면이 그려짐 — \(language.rawValue)")
+            } else {
+                check(false, "처음 설정 FAQ 렌더링 — \(language.rawValue)")
             }
         }
 

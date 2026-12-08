@@ -317,14 +317,15 @@ grep -q "SHOTS OK" "$DIST/shots.txt" || { echo "화면 캡처 실패"; exit 1; }
 for shot in en/01-connect en/02-pairing en/03-guide en/03b-guide-full-samsung en/03c-guide-full-xiaomi \
             ko/01-connect ko/02-pairing ko/03-guide ko/03b-guide-full-samsung ko/03c-guide-full-xiaomi \
             en/05-input-warning ko/05-input-warning en/06-scrcpy-warnings ko/06-scrcpy-warnings \
-            en/07-adb-conflict ko/07-adb-conflict en/08-transfer ko/08-transfer; do
+            en/07-adb-conflict ko/07-adb-conflict en/08-transfer ko/08-transfer \
+            en/09-inject-events ko/09-inject-events en/10-guide-faq ko/10-guide-faq; do
   [ -f "$DIST/shots/$shot.png" ] || { echo "샷이 없습니다: $shot.png"; exit 1; }
   sips -g pixelWidth -g pixelHeight "$DIST/shots/$shot.png" | tail -2
 done
 
 # 워크플로의 산출물 경로(dist/shots/*.png)에 들어가도록 대표 샷을 위로 복사한다.
 for lang in en ko; do
-  for shot in 01-connect 02-pairing 03-guide 05-input-warning 06-scrcpy-warnings 07-adb-conflict 08-transfer; do
+  for shot in 01-connect 02-pairing 03-guide 05-input-warning 06-scrcpy-warnings 07-adb-conflict 08-transfer 09-inject-events 10-guide-faq; do
     src="$DIST/shots/$lang/$shot.png"
     [ -f "$src" ] && cp -f "$src" "$DIST/shots/$shot-$lang.png"
   done

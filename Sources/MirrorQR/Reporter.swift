@@ -295,6 +295,34 @@ enum Reporter {
                 into: folder,
                 view: AnyView(RootView(model: conflictModel).environment(\.snapshotRendering, true))
             )
+
+            // 09 — 샤오미·포코: 입력 주입(INJECT_EVENTS) 차단을 감지한 배너
+            let blockedModel = AppModel(preview: true)
+            blockedModel.previewScrcpyHighlights([
+                ScrcpyLog.Entry(
+                    severity: .error,
+                    text: "Caused by: java.lang.SecurityException: Injecting input events requires the caller (or the source of the instrumentation, if any) to have the INJECT_EVENTS permission."
+                )
+            ])
+            blockedModel.section = .connect
+            shoot(
+                "09-inject-events",
+                size: CGSize(width: 1000, height: 1180),
+                into: folder,
+                view: AnyView(RootView(model: blockedModel).environment(\.snapshotRendering, true))
+            )
+
+            // 10 — 처음 설정 안의 자주 묻는 질문(제조사별 설정·증상별 해결)
+            shoot(
+                "10-guide-faq",
+                size: CGSize(width: 900, height: 1500),
+                into: folder,
+                view: AnyView(
+                    VStack(alignment: .leading, spacing: 0) { FAQCard() }
+                        .padding(24)
+                        .background(Theme.canvas)
+                )
+            )
         }
 
         print(failures.isEmpty ? "SHOTS OK" : "SHOTS FAILED (\(failures.count))")

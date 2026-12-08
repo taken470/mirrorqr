@@ -731,6 +731,14 @@ final class AppModel: ObservableObject {
         InputSourcePolicy.shouldWarn(inputSource)
     }
 
+    /// scrcpy 기록(또는 연결 실패 문구)에 입력 주입 차단(`INJECT_EVENTS`) 흔적이 있는지.
+    /// 샤오미·포코·레드미에서 화면만 나오고 마우스·키보드가 안 될 때 참이 된다.
+    var showsInputBlockedBanner: Bool {
+        if InputInjectionBlock.isBlocked(in: scrcpyHighlights.map(\.text)) { return true }
+        if case let .failed(message) = mirrorState, InputInjectionBlock.isBlocked(in: message) { return true }
+        return false
+    }
+
     /// 배너에 띄울 문장. 조합 중인 입력기 이름을 함께 보여 준다.
     var inputSourceBannerText: String {
         let name = inputSource.name.isEmpty ? inputSource.id : inputSource.name
@@ -1417,6 +1425,11 @@ final class AppModel: ObservableObject {
     /// 캡처용: scrcpy 경고·오류를 흉내 낸다.
     func previewScrcpyHighlights(_ entries: [ScrcpyLog.Entry]) {
         scrcpyHighlights = entries
+    }
+
+    /// 캡처용: 연결 실패 문구를 흉내 낸다 (입력 주입 차단 배너 확인용).
+    func previewFailure(_ message: String) {
+        mirrorState = .failed(message)
     }
 
     /// 캡처용: adb 충돌 안내를 흉내 낸다.

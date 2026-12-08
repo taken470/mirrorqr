@@ -15,6 +15,16 @@ struct ConnectView: View {
                     statusText: statusText,
                     statusColor: statusColor
                 )
+                if model.showsInputBlockedBanner {
+                    WarningBanner(
+                        title: InputInjectionBlock.title,
+                        detail: InputInjectionBlock.detail + "\n" + InputInjectionBlock.path,
+                        symbol: "hand.raised.fill",
+                        tint: Theme.warning,
+                        actionTitle: InputInjectionBlock.actionTitle,
+                        action: { model.section = .guide }
+                    )
+                }
                 if model.showsInputSourceBanner {
                     WarningBanner(
                         title: L10n.t(

@@ -6,7 +6,8 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
 [![라이선스](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![업데이트 내역](https://img.shields.io/badge/업데이트_내역-v1.2.7-lightgrey)](CHANGELOG.ko.md)
+[![업데이트 내역](https://img.shields.io/badge/업데이트_내역-v1.2.8-lightgrey)](CHANGELOG.ko.md)
+[![자주 묻는 질문](https://img.shields.io/badge/FAQ-설정%20%C2%B7%20마우스%20%C2%B7%20글자-blue)](FAQ.ko.md)
 [![English](https://img.shields.io/badge/README-English-blue)](README.md)
 
 안드로이드 폰 화면을 맥에 띄우고 **맥 키보드로 그대로 입력**하는 앱입니다. macOS 세쿼이아의
@@ -14,6 +15,10 @@
 끝나고, 그다음부터는 버튼 하나입니다. 터미널도, Homebrew 도, 외울 `adb` 명령도 없습니다.
 
 <img src="docs/MirrorQR-demo.gif" width="820" alt="MirrorQR demo">
+
+> **안 되는 게 있나요?** 제조사별 설정 경로와 해결 순서 — 마우스·키보드가 안 될 때, 글자만 안
+> 들어갈 때, `protocol fault`, 검은 화면 — 를 **[FAQ.ko.md](FAQ.ko.md)** 에 모았습니다
+> (English: **[FAQ.md](FAQ.md)**). 같은 답이 앱 안 *처음 설정* → *자주 묻는 질문*에도 있습니다.
 
 > [!CAUTION]
 > **글자가 안 쳐질 때는 맥 입력기를 `ABC`(영문)으로 전환하세요. 한/영 전환은 미러링 창 안에서
@@ -24,6 +29,17 @@
 > 되돌립니다(연결 옵션 → *맥 입력기 자동 영문(ABC) 전환*).
 
 ![연결 화면](docs/screenshot-ko.png)
+
+## 1.2.8 에서 달라진 것
+
+- **막힌 입력을 화면에서 바로 알려 줍니다** — scrcpy 기록에
+  `… to have the INJECT_EVENTS permission` / *Make sure you have enabled "USB debugging (Security
+  Settings)"* 가 잡히면 「연결」 화면 위에 주황색 배너 — *마우스·키보드가 막혔습니다
+  (샤오미/POCO)* — 를 띄우고, 폰에서 갈 정확한 경로와 안내로 가는 버튼을 보여 줍니다.
+- **앱 안 자주 묻는 질문** — 「처음 설정」 끝에 열 가지 접이식 답: 삼성·샤오미·픽셀 설정 경로,
+  마우스·키보드가 안 될 때, 글자만 안 들어갈 때, `protocol fault`, 검은 DRM 화면, 화면 끄기
+  단축키, 파일 전송, 작은 창 화질.
+- **FAQ.md · FAQ.ko.md** — 같은 답을 저장소에 더 길게 정리하고 두 README 에서 바로 열리게 했습니다.
 
 ## 1.2.7 에서 달라진 것
 
