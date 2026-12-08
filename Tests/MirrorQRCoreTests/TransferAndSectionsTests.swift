@@ -104,11 +104,16 @@ final class TransferAndSectionsTests: XCTestCase {
         XCTAssertEqual(Guidance.qrScanPrimary, Guidance.qrScanEnglish)
         XCTAssertEqual(Guidance.qrScanSecondary, Guidance.qrScanKorean)
 
-        // 화면 끄고 미러링 — 전원 버튼·단축키·무선 제약
-        XCTAssertTrue(Guidance.screenOffKorean.contains("전원 버튼"))
-        XCTAssertTrue(Guidance.screenOffEnglish.contains("power button"))
+        // 화면 끄고 미러링 — 전원 버튼·단축키·무선 제약 (언어별)
+        L10n.setLanguage(.ko)
+        XCTAssertTrue(Guidance.screenOffPowerButton.contains("전원 버튼"))
+        XCTAssertTrue(Guidance.screenOffWireless.contains("무선"))
         XCTAssertTrue(Guidance.screenOffShortcut.contains("Option"))
+
+        L10n.setLanguage(.en)
+        XCTAssertTrue(Guidance.screenOffPowerButton.contains("power button"))
         XCTAssertTrue(Guidance.screenOffWireless.contains("Wi-Fi"))
         XCTAssertTrue(Guidance.screenOffWireless.contains("stay awake"))
+        XCTAssertTrue(Guidance.screenOffShortcut.contains("Option"))
     }
 }
