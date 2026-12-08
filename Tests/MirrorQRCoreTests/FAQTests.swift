@@ -47,9 +47,19 @@ final class FAQTests: XCTestCase {
 
     func testDetectsInsideWarnErrorEntries() {
         let entries = ScrcpyLog.highlights(in: xiaomiLog)
-        XCTAssertFalse(entries.isEmpty)
-        XCTAssertTrue(InputInjectionBlock.isBlocked(in: entries.map(\.text)))
-        XCTAssertFalse(InputInjectionBlock.isBlocked(in: ["WARN: Could not open audio device"]))
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.text, "[server] ERROR: Could not invoke method")
+        // 원인 줄(`Caused by: …`)에는 WARN/ERROR 접두사가 없어 highlights 로는 잡히지 않는다.
+        // 그래서 앱은 로그 원문에서 찾는다 — 그 길을 시험한다.
+        XCTAssertFalse(InputInjectionBlock.isBlocked(in: entries.map(\.text)))
+        let found = InputInjectionBlock.detectingLine(in: xiaomiLog)
+        XCTAssertNotNil(found)
+        XCTAssertTrue(found?.contains("INJECT_EVENTS") == true)
+        XCTAssertTrue(found?.hasPrefix("Caused by:") == true)
+        XCTAssertNil(InputInjectionBlock.detectingLine(in: "INFO: Renderer: opengl"))
+        XCTAssertTrue(
+            InputInjectionBlock.isBlocked(in: ["WARN: enable USB debugging (Security settings) then reboot"])
+        )
     }
 
     func testBannerTextInBothLanguages() {

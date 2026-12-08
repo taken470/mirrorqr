@@ -32,6 +32,20 @@ public enum InputInjectionBlock {
         lines.contains { isBlocked(in: $0) }
     }
 
+    /// 차단 문구가 있는 첫 줄 (없으면 nil).
+    ///
+    /// scrcpy 의 `WARN:`/`ERROR:` 접두사는 "Could not invoke method" 줄에만 붙고, 진짜 원인인
+    /// `Caused by: java.lang.SecurityException: … INJECT_EVENTS permission.` 줄에는 붙지 않는다.
+    /// 그래서 `ScrcpyLog.highlights` 만 보면 놓친다 — 로그 원문에서 직접 찾는다.
+    public static func detectingLine(in text: String) -> String? {
+        for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty, isBlocked(in: line) else { continue }
+            return line.count > 240 ? String(line.prefix(240)) + "…" : line
+        }
+        return nil
+    }
+
     /// 배너 제목 — 증상과 대상 기기를 한눈에.
     public static var title: String {
         L10n.t(

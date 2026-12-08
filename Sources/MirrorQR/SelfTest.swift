@@ -327,7 +327,16 @@ enum SelfTest {
         InputInjectionBlock.isBlocked(in: "Make sure you have enabled \"USB debugging (Security settings)\""),
         "보안 설정 문구 감지 — 소문자 settings"
     )
-    check(InputInjectionBlock.isBlocked(in: ScrcpyLog.highlights(in: injectLine).map(\.text)), "WARN·ERROR 목록에서도 감지")
+    check(InputInjectionBlock.isBlocked(in: ScrcpyLog.highlights(in: injectLine).map(\.text)) == false, "원인 줄은 WARN 목록에 없음")
+    check(
+        InputInjectionBlock.detectingLine(in: injectLine)?.contains("INJECT_EVENTS") == true,
+        "로그 원문에서 원인 줄 찾기"
+    )
+    check(
+        InputInjectionBlock.detectingLine(in: "ERROR: Could not invoke method\n" + injectLine)?.hasPrefix("Caused by:") == true,
+        "앞 줄이 ERROR여도 원인 줄을 돌려줌"
+    )
+    check(InputInjectionBlock.isBlocked(in: ["WARN: " + injectLine]), "WARN 접두사가 붙어도 감지")
     check(!InputInjectionBlock.isBlocked(in: "INFO: Renderer: opengl"), "정상 로그는 차단 아님")
     check(!InputInjectionBlock.isBlocked(in: ""), "빈 로그는 차단 아님")
     check(!InputInjectionBlock.isBlocked(in: "ERROR: Could not find any USB device"), "다른 오류는 차단 아님")

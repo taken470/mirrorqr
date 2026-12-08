@@ -86,6 +86,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var foreignAdbProcesses: [String] = []
     /// scrcpy 가 남긴 WARN · ERROR (실시간으로 화면에 보여 준다).
     @Published private(set) var scrcpyHighlights: [ScrcpyLog.Entry] = []
+    /// 이번 실행 로그에 입력 주입 차단(`INJECT_EVENTS`) 문구가 잡혔는지 (샤오미·포코 배너).
+    @Published private(set) var inputBlockedInLog = false
     /// 맥 → 폰 파일 전송 중인지.
     @Published private(set) var isTransferring = false
     /// 파일 전송 상태 한 줄 (진행·실패 안내).
@@ -676,6 +678,7 @@ final class AppModel: ObservableObject {
         logTail.reset()
         highlightIDs = []
         scrcpyHighlights = []
+        inputBlockedInLog = false
         logTimer?.invalidate()
         let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
             self?.drainScrcpyLog()
@@ -699,6 +702,17 @@ final class AppModel: ObservableObject {
             highlightIDs.insert(entry.id)
             scrcpyHighlights.append(entry)
             appendLog("\(entry.severity.rawValue) — \(entry.text)")
+        }
+        // INJECT_EVENTS 안내는 WARN/ERROR 접두사가 없는 `Caused by:` 줄에 남는다.
+        // 로그 원문에서 찾아 한 번만 화면 경고로 올리고, 배너를 띄운다.
+        if !inputBlockedInLog, let line = InputInjectionBlock.detectingLine(in: chunk) {
+            inputBlockedInLog = true
+            let entry = ScrcpyLog.Entry(severity: .error, text: line)
+            if !highlightIDs.contains(entry.id) {
+                highlightIDs.insert(entry.id)
+                scrcpyHighlights.append(entry)
+            }
+            appendLog(InputInjectionBlock.title + " — " + InputInjectionBlock.detail)
         }
         scrcpyHighlights = ScrcpyLog.trimmed(scrcpyHighlights)
     }
@@ -734,6 +748,7 @@ final class AppModel: ObservableObject {
     /// scrcpy 기록(또는 연결 실패 문구)에 입력 주입 차단(`INJECT_EVENTS`) 흔적이 있는지.
     /// 샤오미·포코·레드미에서 화면만 나오고 마우스·키보드가 안 될 때 참이 된다.
     var showsInputBlockedBanner: Bool {
+        if inputBlockedInLog { return true }
         if InputInjectionBlock.isBlocked(in: scrcpyHighlights.map(\.text)) { return true }
         if case let .failed(message) = mirrorState, InputInjectionBlock.isBlocked(in: message) { return true }
         return false
@@ -1425,6 +1440,7 @@ final class AppModel: ObservableObject {
     /// 캡처용: scrcpy 경고·오류를 흉내 낸다.
     func previewScrcpyHighlights(_ entries: [ScrcpyLog.Entry]) {
         scrcpyHighlights = entries
+        inputBlockedInLog = InputInjectionBlock.isBlocked(in: entries.map(\.text))
     }
 
     /// 캡처용: 연결 실패 문구를 흉내 낸다 (입력 주입 차단 배너 확인용).
