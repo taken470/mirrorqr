@@ -36,7 +36,8 @@ Mirroring works on macOS Sequoia, but for Android. Wireless debugging is set up 
 
 - **Blocked input is now named on screen** — when scrcpy writes
   `… to have the INJECT_EVENTS permission` / *Make sure you have enabled "USB debugging (Security
-  Settings)"*, MirrorQR shows an orange banner on **Connect**: *Mouse & keyboard blocked
+  Settings)"*, MirrorQR shows an orange banner on **Connect** — including the POCO quirk where the
+  switch turns itself off again after the reboot: *Mouse & keyboard blocked
   (Xiaomi/POCO)*, with the exact phone path and a button to the guide.
 - **FAQ inside the app** — *First setup* ends with ten expandable answers: Samsung, Xiaomi/POCO/
   Redmi (HyperOS) and Pixel setup paths, no-mouse, letters-only, `protocol fault`, black DRM

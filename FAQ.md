@@ -47,11 +47,15 @@ on afterwards.
    find it? Use the magnifier at the top of Developer options and search “security”.
 4. **Reboot the phone once** after turning that switch on — Android only grants `INJECT_EVENTS`
    after a reboot.
-5. Developer options, **bottom of the list**: tick **Turn off permission monitoring**. HyperOS can
+5. **After the reboot, check the switch again.** On some POCO and Xiaomi phones
+   *USB debugging (Security settings)* **switches itself off when the phone restarts**. Open
+   Developer options and look: if it is off, turn it on again (no second reboot needed) and turn
+   Wireless debugging back on.
+6. Developer options, **bottom of the list**: tick **Turn off permission monitoring**. HyperOS can
    swallow keyboard letters without it.
-6. Wi-Fi: Settings › **Wi-Fi** › the connected network › **Privacy** (or **Advanced**) ›
+7. Wi-Fi: Settings › **Wi-Fi** › the connected network › **Privacy** (or **Advanced**) ›
    **Use device MAC** — not “Use randomized MAC”.
-7. Battery: Settings › **Battery** › turn power saving off, and turn **Turn off wireless debugging
+8. Battery: Settings › **Battery** › turn power saving off, and turn **Turn off wireless debugging
    automatically** off in Developer options if your phone has it.
 
 ### 3. Google Pixel (and other stock Android)
@@ -90,9 +94,12 @@ broken — the phone is refusing the events.
 1. Settings › Additional settings › **Developer options** › turn on **USB debugging (Security
    settings)** — a different switch from “USB debugging”.
 2. **Reboot the phone once.** This is the step people skip; without it nothing changes.
-3. After the reboot, turn **Wireless debugging** back on (the reboot switches it off) and connect
-   again.
-4. Letters still missing? Tick **Turn off permission monitoring** at the bottom of Developer
+3. **After the reboot, open Developer options and check that the switch is still ON.** Some POCO and
+   Xiaomi phones turn *USB debugging (Security settings)* **off again by themselves when they
+   restart** — we hit exactly this on a POCO. If it is off, switch it on again; no second reboot is
+   needed.
+4. Turn **Wireless debugging** back on (the reboot switches that off too) and connect again.
+5. Letters still missing? Tick **Turn off permission monitoring** at the bottom of Developer
    options and reopen the mirror window.
 
 **In the app.** MirrorQR reads that line from the scrcpy log and puts an orange banner at the top

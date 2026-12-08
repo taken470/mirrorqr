@@ -140,16 +140,20 @@ public enum FAQ {
                     "④ 그 스위치를 켠 뒤 폰을 1회 재부팅합니다. 안드로이드는 재부팅 뒤에야 INJECT_EVENTS 권한을 넘겨줍니다. 재부팅하면 무선 디버깅이 꺼지므로 다시 켜야 합니다."
                 ),
                 L10n.t(
-                    "5) Developer options, bottom of the list: tick “Turn off permission monitoring” — HyperOS can swallow keyboard letters without it.",
-                    "⑤ 개발자 옵션 맨 아래의 「권한 모니터링 사용 안 함」을 체크합니다. 이것이 없으면 HyperOS가 키보드 글자를 막는 경우가 있습니다."
+                    "5) After the reboot, open Developer options again and check that “USB debugging (Security settings)” is still ON. Some POCO and Xiaomi phones switch it off by themselves on a reboot — if it is off, turn it on again (no second reboot needed) and turn Wireless debugging back on.",
+                    "⑤ 재부팅 뒤 개발자 옵션으로 돌아가 「USB 디버깅(보안 설정)」이 아직 켜져 있는지 확인합니다. 일부 포코·샤오미 기기는 재부팅하면 이 스위치가 저절로 꺼집니다. 꺼져 있으면 다시 켜고(두 번째 재부팅은 필요 없습니다) 무선 디버깅도 다시 켭니다."
                 ),
                 L10n.t(
-                    "6) Wi-Fi: Settings › Wi-Fi › current network › Privacy (or Advanced) › “Use device MAC” — not “Use randomized MAC”. Otherwise the port changes and wireless debugging drops.",
-                    "⑥ Wi-Fi: 설정 › Wi-Fi › 현재 네트워크 › 개인정보 보호(또는 고급) › 「기기 MAC 사용」. 「무작위 MAC 사용」이면 포트가 바뀌고 무선 디버깅이 끊깁니다."
+                    "6) Developer options, bottom of the list: tick “Turn off permission monitoring” — HyperOS can swallow keyboard letters without it.",
+                    "⑥ 개발자 옵션 맨 아래의 「권한 모니터링 사용 안 함」을 체크합니다. 이것이 없으면 HyperOS가 키보드 글자를 막는 경우가 있습니다."
                 ),
                 L10n.t(
-                    "7) Battery: Settings › Battery › turn power saving off, and keep “Turn off wireless debugging automatically” off in Developer options if your phone has it.",
-                    "⑦ 배터리: 설정 › 배터리에서 절전을 끄고, 개발자 옵션의 「무선 디버깅 자동 해제」가 있으면 끕니다."
+                    "7) Wi-Fi: Settings › Wi-Fi › current network › Privacy (or Advanced) › “Use device MAC” — not “Use randomized MAC”. Otherwise the port changes and wireless debugging drops.",
+                    "⑦ Wi-Fi: 설정 › Wi-Fi › 현재 네트워크 › 개인정보 보호(또는 고급) › 「기기 MAC 사용」. 「무작위 MAC 사용」이면 포트가 바뀌고 무선 디버깅이 끊깁니다."
+                ),
+                L10n.t(
+                    "8) Battery: Settings › Battery › turn power saving off, and keep “Turn off wireless debugging automatically” off in Developer options if your phone has it.",
+                    "⑧ 배터리: 설정 › 배터리에서 절전을 끄고, 개발자 옵션의 「무선 디버깅 자동 해제」가 있으면 끕니다."
                 )
             ],
             steps: [],
@@ -234,6 +238,10 @@ public enum FAQ {
                 L10n.t(
                     "Reboot the phone once. The permission is only granted after a reboot.",
                     "폰을 1회 재부팅합니다. 이 권한은 재부팅 뒤에만 넘어옵니다."
+                ),
+                L10n.t(
+                    "After the reboot, open Developer options again and check that “USB debugging (Security settings)” is still ON. Some POCO/Xiaomi phones switch it off by themselves when they restart — if it is off, turn it on again (no second reboot needed).",
+                    "재부팅 뒤 개발자 옵션으로 돌아가 「USB 디버깅(보안 설정)」이 아직 켜져 있는지 확인합니다. 일부 포코·샤오미 기기는 재부팅하면서 이 스위치를 저절로 꺼 버립니다. 꺼져 있으면 다시 켜면 됩니다(두 번째 재부팅은 필요 없습니다)."
                 ),
                 L10n.t(
                     "After the reboot, turn Wireless debugging back on (the reboot switches it off) and connect again.",

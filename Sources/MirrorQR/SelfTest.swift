@@ -380,6 +380,14 @@ enum SelfTest {
             "입력 차단 배너 본문 — \(language.rawValue)"
         )
         check(InputInjectionBlock.detail.contains(korean ? "재부팅" : "reboot"), "입력 차단 배너 — 1회 재부팅 — \(language.rawValue)")
+        check(
+            korean ? InputInjectionBlock.detail.contains("다시 꺼져") : InputInjectionBlock.detail.contains("still ON"),
+            "입력 차단 배너 — 재부팅 뒤 스위치 재확인 — \(language.rawValue)"
+        )
+        check(
+            korean ? InputInjectionBlock.path.contains("다시 켜져 있는지") : InputInjectionBlock.path.contains("still ON"),
+            "입력 차단 배너 경로 — 재부팅 뒤 재확인 — \(language.rawValue)"
+        )
     }
     L10n.setLanguage(.ko)
 

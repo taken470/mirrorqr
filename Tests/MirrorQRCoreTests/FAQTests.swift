@@ -68,12 +68,14 @@ final class FAQTests: XCTestCase {
         XCTAssertTrue(InputInjectionBlock.title.uppercased().contains("POCO"))
         XCTAssertTrue(InputInjectionBlock.detail.contains("USB 디버깅(보안 설정)"))
         XCTAssertTrue(InputInjectionBlock.detail.contains("재부팅"))
+        XCTAssertTrue(InputInjectionBlock.detail.contains("다시 꺼져 있지 않은지"), "재부팅 뒤 스위치 재확인")
         XCTAssertTrue(InputInjectionBlock.path.contains("추가 설정"))
 
         L10n.setLanguage(.en)
         XCTAssertTrue(InputInjectionBlock.title.contains("Mouse & keyboard"))
         XCTAssertTrue(InputInjectionBlock.detail.contains("USB debugging (Security Settings)"))
         XCTAssertTrue(InputInjectionBlock.detail.lowercased().contains("reboot"))
+        XCTAssertTrue(InputInjectionBlock.detail.contains("still ON"), "재부팅 뒤 스위치 재확인")
         XCTAssertTrue(InputInjectionBlock.path.contains("Additional settings"))
     }
 
@@ -142,9 +144,11 @@ final class FAQTests: XCTestCase {
         guard let blocked = FAQ.items.first(where: { $0.id == "input-blocked" }) else {
             return XCTFail("입력 차단 항목이 없습니다")
         }
-        XCTAssertEqual(blocked.steps.count, 4)
+        XCTAssertEqual(blocked.steps.count, 5)
         XCTAssertTrue(blocked.steps[0].contains("USB 디버깅(보안 설정)"))
         XCTAssertTrue(blocked.steps[1].contains("재부팅"))
+        XCTAssertTrue(blocked.steps[2].contains("아직 켜져 있는지"), "재부팅 뒤 보안 스위치 다시 확인 단계")
+        XCTAssertTrue(blocked.steps[2].contains("저절로 꺼"), "일부 포코·샤오미는 재부팅하면 저절로 꺼짐")
     }
 
     // MARK: 저장소 문서

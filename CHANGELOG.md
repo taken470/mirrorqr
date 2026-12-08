@@ -31,6 +31,10 @@ place.
   enable “USB debugging (Security Settings)” in Developer options and reboot your phone once.*
   The banner carries the phone path and a button into First setup. The app cannot flip the switch —
   only the phone can.
+- **The switch can turn itself off again.** On POCO/Xiaomi phones we saw *USB debugging (Security
+  settings)* go back to off **after the reboot**, which looks exactly like the first failure. The
+  banner, the app FAQ and FAQ.md now say: reboot, then open Developer options and check the switch
+  is still on before trying again (no second reboot needed).
 - The same lines stay in *scrcpy warnings · errors*, so nothing is hidden from the log.
 
 ### Ten answers inside the app

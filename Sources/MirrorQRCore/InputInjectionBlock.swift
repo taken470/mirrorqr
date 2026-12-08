@@ -57,16 +57,16 @@ public enum InputInjectionBlock {
     /// 배너 본문 — 폰에서 할 일.
     public static var detail: String {
         L10n.t(
-            "Enable 'USB debugging (Security Settings)' in Developer options and reboot your phone once.",
-            "폰 개발자 옵션에서 「USB 디버깅(보안 설정)」을 켜고 폰을 1회 재부팅해 주세요."
+            "Enable 'USB debugging (Security Settings)' in Developer options, reboot your phone once, then check the switch is still ON — some POCO/Xiaomi phones turn it off by themselves on a reboot.",
+            "폰 개발자 옵션에서 「USB 디버깅(보안 설정)」을 켜고 폰을 1회 재부팅해 주세요. 재부팅 뒤 그 스위치가 다시 꺼져 있지 않은지 확인하세요 — 샤오미·포코는 재부팅하면 저절로 꺼지는 경우가 있습니다."
         )
     }
 
     /// 배너 아래 덧붙이는 설정 경로 (버튼 옆에 작게).
     public static var path: String {
         L10n.t(
-            "Settings › Additional settings › Developer options › USB debugging (Security settings) → reboot",
-            "설정 › 추가 설정 › 개발자 옵션 › USB 디버깅(보안 설정) → 재부팅"
+            "Settings › Additional settings › Developer options › USB debugging (Security settings) → reboot → check it is still ON",
+            "설정 › 추가 설정 › 개발자 옵션 › USB 디버깅(보안 설정) → 재부팅 → 다시 켜져 있는지 확인"
         )
     }
 
