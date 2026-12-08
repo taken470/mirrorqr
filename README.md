@@ -6,6 +6,7 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Changelog](https://img.shields.io/badge/changelog-v1.2.5-lightgrey)](CHANGELOG.md)
 [![한국어](https://img.shields.io/badge/README-한국어-blue)](README.ko.md)
 
 Put your Android phone on the Mac and type on it with the Mac keyboard — the way iPhone
@@ -24,6 +25,23 @@ Mirroring works on macOS Sequoia, but for Android. Wireless debugging is set up 
 > input when you leave (Connection options → *Auto-switch Mac input to ABC*).
 
 ![Connect screen](docs/screenshot-en.png)
+
+## What's new in 1.2.5
+
+- **One large drop zone in the middle of Connect** — drag files onto it from Finder or press
+  *Choose files…*. Each file's name, turn (`2 / 4`), size, progress bar, the `/sdcard/Download`
+  destination and a ✓ as it lands are shown inside the card, and **Clear** appears once everything
+  has gone through.
+- **QR pairing warning** — a red box above the code (Korean and English) names the only screen that
+  can pair: *Settings → Developer options → Wireless debugging → Pair device with QR code*. A normal
+  camera app reads the QR but cannot pair.
+- **Screen-off guidance** — what *Turn the phone screen off* really does, why the phone's power
+  button brings up the lock screen, the `Option (Alt) + O` / `Option (Alt) + Shift + O` shortcuts,
+  and that `--stay-awake` only counts while charging over USB.
+- **A sidebar that adapts** — `First setup → QR Pairing → Connect` on first launch, then
+  `Connect → QR Pairing → First setup` after the first pairing or connection.
+
+Every version, English and Korean: [`CHANGELOG.md`](CHANGELOG.md) · [`CHANGELOG.ko.md`](CHANGELOG.ko.md).
 
 ## Why MirrorQR?
 
@@ -59,9 +77,23 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
   as they happen, instead of staying hidden in a file. Harmless icon-loading lines
   (`Could not load disconnected icon`) are filtered out, and the two icons scrcpy wants
   (`scrcpy.png`, `disconnected.png`) ship inside the app bundle (`SCRCPY_ICON_DIR`).
-- **Drag & Drop File Transfer to Phone (`Download`)** — drop files anywhere on the Connect
-  window (or use *Send File*) and they are pushed with `adb push` to `/sdcard/Download`, then
-  media-scanned so photos, videos and music show up in Gallery · Files right away.
+- **Large file drop zone (`Download`)** — the middle of the Connect screen is one big drop card.
+  Drag files in from Finder or press *Choose files…*, and the card itself reports each file's name,
+  its turn (`2 / 4`), size, a progress bar, the destination `/sdcard/Download` and a ✓ as it lands
+  (five files listed, the rest as `+ n more file(s)`). Files go by `adb push` and are media-scanned
+  right after, so photos, videos and music show up in Gallery · Files immediately; when everything
+  is sent a green check and **Clear** appear.
+- **QR pairing that cannot be scanned in the wrong place** — a dark red warning box sits above the
+  code, in Korean and English, naming the exact menu: *Settings → Developer options → Wireless
+  debugging → Pair device with QR code*. A normal camera app reads the code but never pairs.
+- **Screen off while mirroring, explained** — *Turn the phone screen off* blackens the phone's panel
+  from the start while the Mac keeps streaming it. `Option (Alt) + O` / `Option (Alt) + Shift + O`
+  toggle it from the mirror window; the phone's physical power button brings up Android's lock
+  screen instead, and scrcpy 5.0.1's *Stay awake* only counts while charging over USB. See
+  [Screen off & staying awake](#screen-off--staying-awake).
+- **A sidebar that adapts** — first launch lists `1. First setup → 2. QR Pairing → 3. Connect` and
+  opens on First setup; after the first successful pairing or connection it reorders itself to
+  `1. Connect → 2. QR Pairing → 3. First setup` and stays that way across launches.
 - **Crisp small window (HEVC · OpenGL)** — `--video-codec=h265 --video-bit-rate=24M --render-driver=opengl`
   by default: the phone's native resolution is streamed at HEVC 24 Mbps, which removes most of the
   H.264 4:2:0 mosquito noise around small text. OpenGL mipmap filtering (trilinear, LOD −1) keeps
@@ -73,7 +105,8 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
 - **In-app updates** — **MirrorQR → Check for Updates… (⌘U)**, or the same button at the bottom of
   the sidebar. It reads [`control.json`](control.json), compares versions, downloads the `.zip`,
   verifies its `sha256`, swaps `MirrorQR.app` and reopens itself. It also checks once a day in the
-  background and stays quiet on any failure. See [`docs/updates.md`](docs/updates.md).
+  background and stays quiet on any failure. What each version changed is in
+  [`CHANGELOG.md`](CHANGELOG.md); the feed itself is described in [`docs/updates.md`](docs/updates.md).
 - **English · 한국어 UI** — the app follows the macOS system language, including the setup guide,
   menus, toasts and error messages.
 - **Private by design** — no screen, contact or file data leaves your Mac. Only preferences are
@@ -109,6 +142,25 @@ Next time: Connect → Start mirroring
 - No QR (AP isolation on the router)? Use the **IP · code** tab and type the IP, port and 6-digit
   code from *Pair device with pairing code*.
 
+## Screen off & staying awake
+
+Two toggles in **Connection options** look alike but do different things:
+
+| Toggle | What it actually does |
+|---|---|
+| **Turn the phone screen off** (`--turn-screen-off`) | The phone's panel goes black the moment mirroring starts; the Mac keeps showing the screen, and touch and keyboard keep working through the mirror window. |
+| **Stay awake** (`--stay-awake`) | Asks Android not to lock the screen. scrcpy 5.0.1 only gets this while the phone charges over **USB** — on a wireless (TCP/IP) connection it has no effect. |
+
+- Switch the phone screen on and off from the mirror window: **Option (Alt) + O** turns it off,
+  **Option (Alt) + Shift + O** turns it back on.
+- Pressing the phone's **physical power button** is not the way — Android wakes to the lock screen
+  and the mirror window turns black with it. `Option + Shift + O` in the window brings the picture
+  back.
+- Changing either toggle while mirroring applies the next time you close the window and press
+  **Start mirroring** again.
+- Nothing has to be touched on the phone with its screen off. For a long session, plug it into USB so
+  *Stay awake* can do its job.
+
 ## Keyboard & input source
 
 | Symptom | Cause | Fix |
@@ -138,6 +190,16 @@ the Korean input source you had.
 **Any phone**
 - Phone and Mac must be on the same Wi-Fi without client isolation; a VPN on either side breaks mDNS.
 - If the address changes after sleep, press **Refresh** — the new mDNS port is found automatically.
+
+## Updates
+
+- **In the app** — **MirrorQR → Check for Updates… (⌘U)**, or the same button at the bottom of the
+  sidebar: it reads [`control.json`](control.json), compares versions, downloads the `.zip`, verifies
+  its `sha256`, replaces `MirrorQR.app` and reopens it. It also checks once a day in the background
+  and says nothing on failure. [`docs/updates.md`](docs/updates.md) describes the feed.
+- **What changed in each version** — [`CHANGELOG.md`](CHANGELOG.md) (English) and
+  [`CHANGELOG.ko.md`](CHANGELOG.ko.md) (한국어), with the same notes on every
+  [release page](https://github.com/taken470/mirrorqr/releases).
 
 ## Privacy
 
@@ -187,7 +249,8 @@ Tests/MirrorQRCoreTests/ unit tests
 Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENSE-*.txt
 build/ci_macos.sh        macOS build · bundle · check · package
 control.json             update feed the app reads (see docs/updates.md)
-docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md
+CHANGELOG.md             what changed in every version (CHANGELOG.ko.md 한국어)
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.5-*.png
 ```
 
 ## Third-party software

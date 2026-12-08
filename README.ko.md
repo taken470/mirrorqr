@@ -6,6 +6,7 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
 [![라이선스](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![업데이트 내역](https://img.shields.io/badge/업데이트_내역-v1.2.5-lightgrey)](CHANGELOG.ko.md)
 [![English](https://img.shields.io/badge/README-English-blue)](README.md)
 
 안드로이드 폰 화면을 맥에 띄우고 **맥 키보드로 그대로 입력**하는 앱입니다. macOS 세쿼이아의
@@ -23,6 +24,22 @@
 > 되돌립니다(연결 옵션 → *맥 입력기 자동 영문(ABC) 전환*).
 
 ![연결 화면](docs/screenshot-ko.png)
+
+## 1.2.5 에서 달라진 것
+
+- **연결 화면 가운데의 큰 드롭존** — 맥 파인더에서 파일을 끌어다 놓거나 *파일 고르기…* 를
+  누르면 됩니다. 파일명·순번(`2 / 4`)·크기·진행률·저장 경로 `/sdcard/Download`·완료 ✓ 가 카드
+  안에서 실시간으로 바뀌고, 다 보내면 **지우기** 가 나타납니다.
+- **QR 페어링 경고** — QR 위의 빨간 상자(한·영)가 페어링이 되는 유일한 화면을 알려 줍니다:
+  *설정 → 개발자 옵션 → 무선 디버깅 → QR 코드로 기기 페어링*. 일반 카메라 앱은 QR 을 읽기만 하고
+  페어링하지 못합니다.
+- **폰 화면 끄기 안내** — 「폰 화면 끄고 미러링」이 실제로 하는 일, 물리 전원 버튼을 누르면 잠금
+  화면으로 넘어가는 이유, `Option(Alt)+O` / `Option(Alt)+Shift+O` 단축키, 그리고 `--stay-awake`
+  는 USB 충전 중에만 효력이 있다는 점까지 적었습니다.
+- **쓰는 순서에 맞춰 바뀌는 사이드바** — 첫 실행은 `처음 설정 → QR 페어링 → 연결`, 페어링·연결을
+  한 번 마치면 `연결 → QR 페어링 → 처음 설정`.
+
+모든 버전의 내역: [`CHANGELOG.ko.md`](CHANGELOG.ko.md) · [`CHANGELOG.md`](CHANGELOG.md) (English).
 
 ## 왜 MirrorQR 인가
 
@@ -57,9 +74,23 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
   화면에 바로 뜹니다. 동작에 영향이 없는 아이콘 로드 줄(`Could not load disconnected icon`)은
   걸러 내고, scrcpy 가 찾는 아이콘 두 개(`scrcpy.png`·`disconnected.png`)는 앱 번들에
   함께 넣어 `SCRCPY_ICON_DIR` 로 넘깁니다.
-- **드래그 앤 드롭 파일 전송** — 연결 화면 어디에나 파일을 끌어다 놓거나(또는 *파일 보내기*)
-  고르면 `adb push` 로 폰의 `/sdcard/Download` 에 보내고, 사진·영상·음악은 미디어 스캔까지 알려
-  갤러리·파일 앱에 바로 뜹니다.
+- **파일 보내기 — 연결 화면 가운데의 큰 드롭존** — 화면 아래 한 줄이던 파일 보내기가 가운데
+  빈 자리를 채우는 큰 카드가 되었습니다. 맥 파일을 끌어다 놓거나 *파일 고르기…* 를 누르면 카드
+  **안에서** 파일명 · 순번(`2 / 4`) · 크기 · 진행률 막대 · 저장 경로 `/sdcard/Download` · 완료
+  표시(✓)가 실시간으로 바뀝니다(다섯 개까지 보이고 나머지는 `+ n개 더`). `adb push` 로 보낸 뒤
+  사진·영상·음악은 미디어 스캔까지 해 갤러리·파일 앱에 바로 뜨고, 다 보내면 초록 체크와
+  **지우기** 가 나타납니다.
+- **엉뚱한 곳에서 스캔할 수 없는 QR 페어링** — QR 바로 위에 한·영 진한 빨간 경고 상자를 두어
+  페어링이 되는 유일한 메뉴를 알려 줍니다: *설정 → 개발자 옵션 → 무선 디버깅 → QR 코드로 기기
+  페어링*. 일반 카메라 앱은 QR 을 읽기만 하고 페어링하지 못합니다.
+- **폰 화면 끄고 미러링, 이제 안내까지** — 이 옵션은 시작하는 순간 폰 패널만 검게 하고 맥에는
+  화면을 그대로 보냅니다. 미러링 창에서 `Option(Alt)+O`(끄기) / `Option(Alt)+Shift+O`(켜기)로
+  바꾸고, 폰의 물리 전원 버튼은 잠금 화면으로 넘어가므로 쓰지 않습니다. scrcpy 5.0.1 의
+  *화면 꺼짐 방지* 는 USB 충전 중에만 효력이 있습니다. [폰 화면 끄기 · 화면 꺼짐
+  방지](#폰-화면-끄기--화면-꺼짐-방지) 참고.
+- **쓰는 순서에 맞춰 바뀌는 사이드바** — 첫 실행은 `1. 처음 설정 → 2. QR 페어링 → 3. 연결` 로
+  열리고 「처음 설정」에서 시작하며, 페어링이나 연결을 한 번 마치면 `1. 연결 → 2. QR 페어링 →
+  3. 처음 설정` 으로 저절로 바뀌어 앱을 다시 켜도 유지됩니다.
 - **선명한 작은 창 (HEVC · OpenGL)** — 기본값 `--video-codec=h265 --video-bit-rate=24M --render-driver=opengl`.
   폰 원본 해상도를 줄이지 않고 HEVC 24Mbps 로 받아, H.264 4:2:0 압축 노이즈(글자 테두리의
   모스키토 노이즈·링잉)를 크게 줄입니다. macOS 기본 metal 렌더러는 축소 필터링을 못 해 글자
@@ -70,7 +101,8 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
 - **앱 안에서 업데이트** — **MirrorQR → 업데이트 확인…(⌘U)** 또는 사이드바 아래 같은 버튼.
   [`control.json`](control.json) 을 읽어 버전을 견주고, `.zip` 을 내려받아 `sha256` 을 검증한 뒤
   `MirrorQR.app` 을 바꿔 스스로 다시 열립니다. 실행할 때 하루 한 번 조용히 확인하고, 실패하면
-  아무 말 없이 넘어갑니다. 자세한 형식은 [`docs/updates.md`](docs/updates.md).
+  아무 말 없이 넘어갑니다. 버전별 변경 내역은 [`CHANGELOG.ko.md`](CHANGELOG.ko.md) 에, 피드 형식은
+  [`docs/updates.md`](docs/updates.md) 에 있습니다.
 - **영어 · 한국어 UI** — 안내 14단계, 메뉴, 알림, 오류 문구까지 macOS 시스템 언어를 따릅니다.
 - **개인정보** — 화면·연락처·파일을 저장하거나 보내지 않습니다. 설정값만 `UserDefaults` 에,
   미러링 기록은 `~/Library/Logs/MirrorQR/scrcpy.log` 에 남습니다.
@@ -103,6 +135,22 @@ macOS 13 Ventura 이상(애플 실리콘·인텔 유니버설), 무선 디버깅
 - QR 이 안 되는 네트워크(공유기 AP 격리)라면 **IP · 코드** 탭에서 「페어링 코드로 기기 페어링」에
   보이는 IP·포트·6자리 코드를 직접 적습니다.
 
+## 폰 화면 끄기 · 화면 꺼짐 방지
+
+**연결 옵션** 의 두 스위치는 비슷해 보이지만 하는 일이 다릅니다.
+
+| 스위치 | 실제로 하는 일 |
+|---|---|
+| **폰 화면 끄고 미러링** (`--turn-screen-off`) | 미러링을 시작하는 순간 폰 패널만 꺼지고, 맥 창에는 화면이 그대로 나옵니다. 터치·키보드는 미러링 창에서 그대로 동작합니다. |
+| **화면 꺼짐 방지** (`--stay-awake`) | 안드로이드에 화면 잠금을 막아 달라고 요청합니다. scrcpy 5.0.1 은 **USB 충전 중일 때만** 이 요청을 지키고, 무선(TCP/IP) 연결에서는 효력이 없습니다. |
+
+- 폰 화면은 미러링 창에서 켜고 끕니다: **Option(Alt)+O** 끄기, **Option(Alt)+Shift+O** 다시 켜기.
+- 폰의 **물리 전원 버튼** 은 쓰지 마세요. 안드로이드가 잠금 화면으로 넘어가 미러링 창도 검게
+  됩니다. 그때는 창에서 `Option+Shift+O` 를 누르면 화면이 돌아옵니다.
+- 미러링 중에 스위치를 바꾸면 「닫기」 뒤 **미러링 시작** 을 다시 눌러야 적용됩니다.
+- 폰 화면이 꺼져 있어도 폰을 만질 필요가 없습니다. 오래 두고 쓸 때는 USB 에 꽂아 두면 *화면 꺼짐
+  방지* 가 제 역할을 합니다.
+
 ## 키보드 · 입력기
 
 | 증상 | 원인 | 해결 |
@@ -132,6 +180,15 @@ macOS 13 Ventura 이상(애플 실리콘·인텔 유니버설), 무선 디버깅
 - 폰과 맥이 같은 와이파이에 있어야 하고, 기기 간 통신 차단(AP 격리)·VPN 이 켜져 있으면 mDNS 가
   끊깁니다.
 - 잠들었다 깨서 주소가 바뀌면 **새로고침**을 누르세요. 새 포트를 자동으로 찾습니다.
+
+## 업데이트
+
+- **앱 안에서** — **MirrorQR → 업데이트 확인…(⌘U)** 또는 사이드바 아래 같은 버튼: [`control.json`](control.json)
+  을 읽어 버전을 견주고, `.zip` 을 내려받아 `sha256` 을 검증한 뒤 `MirrorQR.app` 을 바꿔 스스로 다시
+  엽니다. 실행할 때 하루 한 번 조용히 확인하고, 실패하면 아무 말 없이 넘어갑니다. 피드 형식은
+  [`docs/updates.md`](docs/updates.md).
+- **버전별 변경 내역** — [`CHANGELOG.ko.md`](CHANGELOG.ko.md) (한국어) · [`CHANGELOG.md`](CHANGELOG.md)
+  (English). 릴리스 페이지에도 같은 내역이 있습니다.
 
 ## 개인정보
 
@@ -179,9 +236,10 @@ Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENS
                          AppIcon.png · scrcpy.png · disconnected.png
 build/ci_macos.sh        macOS 빌드·도구 내장·점검·패키징
 control.json             앱이 읽는 업데이트 피드 (docs/updates.md)
+CHANGELOG.ko.md          버전별 업데이트 내역 (한국어 · CHANGELOG.md English)
 build/make_icon.py       앱 아이콘 생성 (Pillow)
 build/make_scrcpy_icons.py  scrcpy 창 아이콘·끊김 아이콘 생성
-docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.5-*.png
 ```
 
 ## 제3자 소프트웨어

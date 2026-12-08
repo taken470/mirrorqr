@@ -3,6 +3,9 @@
 MirrorQR 은 앱 안에서 스스로 업데이트한다. 앱이 읽는 것은 저장소 루트의 `control.json`
 한 파일이다.
 
+> 버전별 변경 내역(업데이트 내역)은 이 문서가 아니라 [CHANGELOG.ko.md](../CHANGELOG.ko.md)(한국어) ·
+> [CHANGELOG.md](../CHANGELOG.md)(English) 에 있다. 이 문서는 앱이 읽는 피드의 형식을 설명한다.
+
 ```
 https://raw.githubusercontent.com/taken470/mirrorqr/main/control.json
 https://raw.githubusercontent.com/taken470/droidqr/main/control.json   ← 예전 이름 (자동 전환)

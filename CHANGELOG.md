@@ -1,0 +1,178 @@
+# Changelog
+
+Every MirrorQR release, newest first. Korean: [CHANGELOG.ko.md](CHANGELOG.ko.md) ·
+Manuals: [README.md](README.md) (English) · [README.ko.md](README.ko.md) (한국어)
+
+MirrorQR updates itself: **MirrorQR → Check for Updates… (⌘U)** reads
+[`control.json`](control.json), compares versions, downloads the `.zip`, verifies its sha256 and
+relaunches itself. How that feed works is written up in [`docs/updates.md`](docs/updates.md).
+
+Installers for every release from v1.2.2 on are on the
+[Releases page](https://github.com/taken470/mirrorqr/releases). v1.0.0 – v1.2.1 are builds from
+before the repository was made public; they are listed here so the whole history reads in one
+place.
+
+---
+
+## v1.2.5 — 8 December 2026
+
+**Files in one drop, scans from the right screen**
+
+<img src="docs/update-v1.2.5-dropzone.png" width="720" alt="Connect screen with the new centre drop zone (Korean UI)">
+
+### File transfer: a large drop zone in the middle of Connect
+
+- The file sender grew from one line at the bottom of the window into a **large dashed card in
+  the middle of the Connect screen**. Drag files in from Finder, or press **Choose files…**.
+- Everything is reported inside that card as it happens: the file name, its turn (`2 / 4`), its
+  size (`4.6 MB`, `45.9 MB`), a progress bar, the destination `/sdcard/Download`, the phone it is
+  going to, and a ✓ on each file that lands. Five files are listed at a time; the rest are summed
+  up as `+ n more file(s)`.
+- When the last file is done the card turns green with **Clear**; if some files fail it stays
+  amber and asks you to check the cable or Wi-Fi and send again.
+- Photos, videos and music are media-scanned straight after the push, so they appear in
+  Gallery · Files without a rescan.
+- Two refinements from the same release: the card's height is capped at 340 pt so a long transfer
+  list does not push the rest of the screen away, and sizes of 10 MB and above are printed as
+  whole numbers (`12 MB`).
+
+### QR pairing: scan it from Wireless debugging, not the camera app
+
+<img src="docs/update-v1.2.5-qr-warning.png" width="720" alt="QR pairing screen with the red warning box above the code">
+
+- A **dark red warning box** sits right above the QR code, written in Korean and English at once:
+  *Do NOT use the normal Camera app. You MUST open Settings > Developer options > Wireless
+  debugging > Pair device with QR code on your phone to scan.*
+- A normal camera app reads the code happily but cannot pair — only the *Pair device with QR code*
+  screen opens the camera with wireless debugging rights.
+
+### “Turn the phone screen off” explains what it does
+
+- The toggle now carries its real behaviour: the phone's panel goes black **from the moment
+  mirroring starts** and the Mac keeps showing the screen. There is nothing to press on the phone.
+- Pressing the phone's **physical power button** wakes Android to the lock screen, so the mirror
+  window turns black (locked) as well. Stay in the mirror window instead:
+  `Option (Alt) + O` turns the phone screen off, `Option (Alt) + Shift + O` turns it back on.
+- scrcpy 5.0.1 honours `--stay-awake` (the **Stay awake** toggle) only while the phone charges over
+  **USB**. On a wireless (TCP/IP) connection it has no effect, so a long idle stretch can still let
+  the phone lock — `Option + Shift + O` in the mirror window wakes it. If *Stay awake* is off, the
+  note offers a **Also keep the phone awake** button.
+- Switching the toggle while mirroring takes effect the next time mirroring is closed and started
+  again.
+- With the phone screen off the panel is dark, but touch and keyboard input through the mirror
+  window keep working as usual.
+
+### A sidebar that follows where you are
+
+- **First launch** — `1. First setup → 2. QR Pairing → 3. Connect`, opening on First setup,
+  because that is where a new phone starts.
+- **After the first successful pairing or connection** — `1. Connect → 2. QR Pairing → 3. First
+  setup`, so the everyday button sits at the top.
+- The order changes by itself the moment a phone is paired or connected, and the history is kept in
+  `UserDefaults`, so it stays that way after a relaunch.
+
+### Verified
+
+- 64 unit tests (file-size formatting, transfer progress, sidebar order, the guidance wording in
+  both languages), `--selftest` (`SELFTEST OK`), `--smoke` (`SMOKE OK`) and 15 rendered screens,
+  including the new drop zone in mid-transfer.
+- Installers: `MirrorQR-v1.2.5.dmg` (fresh install) and `MirrorQR-v1.2.5.zip` (the asset
+  `control.json` points at, sha256 `8ac50a93f80c33c9b74873e038445afa98e456c580371e000824e4dc22f564fc`).
+
+---
+
+## v1.2.4 — 8 December 2026
+
+**Crisp small window, round two: HEVC at 24 Mbps**
+
+- **HEVC (H.265) at 24 Mbps by default** — the stream was H.264 at 16 Mbps, which left mosquito
+  noise and ringing on the edges of light text. The default codec is now H.265 at 24 Mbps, and the
+  phone's native resolution is kept (`--max-size` is not set).
+- **Automatic H.264 fallback** — if the phone has no HEVC encoder, or the Mac cannot open a
+  decoder, MirrorQR reads the actual error line from the scrcpy log and retries **once** with
+  H.264 and the same settings. A device that failed once is remembered, so the next connection
+  starts on H.264 and the window always opens.
+- **OpenGL mipmap + trilinear downscaling kept** — macOS's default metal renderer cannot filter
+  when it scales down and drops horizontal strokes, so `--render-driver=opengl` with LOD −1 is
+  still used (`--no-mipmaps` is never passed).
+- **Stronger checks** — unit tests for the codec arguments and the fallback decision, and
+  `--selftest` now proves the bundled scrcpy really accepts `--video-codec=`, `h265` and that
+  mipmaps are not disabled. The reasoning behind the settings is written up alongside the code.
+
+---
+
+## v1.2.3 — 7 December 2026
+
+**Native resolution kept, 16 Mbps, sharper small window**
+
+- **Receive at the phone's own resolution** — the *Crisp small window* option used to pass
+  `--max-size=1280`, which cut a tall phone (for example 1220×2712) down to 576 px wide, where
+  Hangul strokes collapse into each other. That limit is gone.
+- **16 Mbps + OpenGL downscale correction** — the native resolution arrives at
+  `--video-bit-rate=16M`, and `--render-driver=opengl` filters with mipmaps and trilinear sampling,
+  so text stays sharp even when the window is small.
+- Toggle captions, both READMEs, `--selftest` and the unit tests were updated to match.
+
+---
+
+## v1.2.2 — 7 December 2026 — first public release
+
+**In-app updates**
+
+- **MirrorQR → Check for Updates… (⌘U)**, or the button at the bottom of the sidebar: the app reads
+  [`control.json`](control.json), compares versions, downloads the `.zip`, verifies its **sha256**,
+  swaps `MirrorQR.app` and reopens itself. If anything fails it puts the previous bundle back.
+- A quiet background check **once a day** on launch; failures say nothing.
+- **App and Edit menus**, so ⌘C / ⌘V work in the address field and other text fields.
+- The repository was renamed `droidqr` → `mirrorqr`; the app tries the old feed address as well, so
+  builds made under the old name keep updating.
+- Includes the v1.2.1 fixes below.
+
+---
+
+## v1.2.1 — 7 December 2026 (build before the public release)
+
+- `--render-driver=opengl` fixes the missing horizontal letter strokes when the window is scaled
+  down on macOS.
+- `Could not load disconnected icon` no longer shows up as an error: the icons scrcpy looks for
+  ship inside the bundle and harmless icon lines are filtered out.
+- Files can be dropped on **any part** of the Connect screen, not only on the drop strip.
+
+---
+
+## v1.2.0 — 7 December 2026 (first MirrorQR build, before the public release)
+
+- Renamed from DroidQR to **MirrorQR** for the public release.
+- **English · Korean UI** following the macOS system language, down to the setup guide, menus,
+  toasts and error messages — 14 numbered steps with the exact menu names for Galaxy,
+  Xiaomi · POCO and other phones.
+- **Mac input-source guard** — while the mirror window is in front the Mac switches to an
+  ASCII-capable input source and restores the Korean one afterwards; a red banner warns if it
+  cannot switch.
+- **adb conflict cleanup** — an old `adb` from Homebrew, Android Studio or another app holding port
+  5037 is detected, the bundled `adb` is restarted with `kill-server`, and a **Clean up adb** button
+  is offered.
+- **Live scrcpy diagnostics** — `WARN:` / `ERROR:` lines appear in the app as they happen instead of
+  staying in the log file.
+- **Drag & drop file transfer** — files are pushed with `adb push` to `/sdcard/Download` and
+  media-scanned so they show up in Gallery · Files.
+- Sharper small window: `--max-size=1280` at 16 Mbps.
+
+---
+
+## v1.1.0 — 7 December 2026 (build before the public release)
+
+- **Everything bundled** — `adb`, `scrcpy` and `scrcpy-server` live inside
+  `MirrorQR.app/Contents/Resources/tools`, so a clean Mac needs no Homebrew and no PATH work.
+- **Keyboard mode switch** — `--keyboard=uhid` makes the phone see a real keyboard;
+  `--keyboard=sdk` is there for devices that refuse letters.
+- **Port-change recovery** — stale `offline` wireless devices are pruned and reconnected on the new
+  mDNS port after the phone sleeps.
+- **Per-brand first setup** — the numbered guide carries the real Korean and English menu names.
+
+---
+
+## v1.0.0 — 7 December 2026 (first build)
+
+- DroidQR: a one-time `_adb-tls-pairing._tcp` service, a `WIFI:T:ADB;…` QR code, and `adb pair` +
+  `adb connect` run by the app — one scan, no terminal.
