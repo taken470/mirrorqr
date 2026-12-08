@@ -770,7 +770,7 @@ struct FileDropZone: View {
         if !isEnabled {
             return L10n.t("Drop files here once a phone is connected", "폰을 연결하면 여기에 파일을 넣을 수 있습니다")
         }
-        return L10n.t("Drop files here to send to the phone", "여기에 파일을 끌어다 놓으면 폰으로 보냅니다")
+        return L10n.t("Send files to the phone", "폰으로 파일 보내기")
     }
 
     private var subtitle: String {
@@ -782,8 +782,8 @@ struct FileDropZone: View {
             )
         }
         return L10n.t(
-            "Or click here to pick files — they land in Download on the phone",
-            "클릭해서 골라도 됩니다 · 폰의 Download 폴더에 저장됩니다"
+            "They land in Download on the phone",
+            "폰의 Download 폴더에 저장됩니다"
         )
     }
 
@@ -872,10 +872,32 @@ struct FileDropZone: View {
         }
     }
 
-    /// 아직 보낸 파일이 없을 때 — 저장 위치와 연결된 기기를 알려 주고 고르기 버튼을 둔다.
+    /// 아직 보낸 파일이 없을 때 — 가운데에 크게 「끌어다 놓기」를 보여 주고,
+    /// 아래에 저장 위치·기기·고르기 버튼을 둔다.
     private var emptyBody: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Spacer(minLength: 0)
+        VStack(spacing: 10) {
+            Spacer(minLength: 6)
+            VStack(spacing: 9) {
+                ZStack {
+                    Circle()
+                        .fill(isActive ? Theme.accentSoft : Theme.softFill)
+                        .frame(width: 62, height: 62)
+                    Image(systemName: "arrow.down.doc.fill")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundColor(isEnabled ? Theme.accent : Theme.faint)
+                }
+                Text(L10n.t("Drop files here", "여기에 파일을 끌어다 놓으세요"))
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(isEnabled ? Theme.ink : Theme.subink)
+                Text(L10n.t(
+                    "or click to pick files — photos, videos, documents",
+                    "클릭해서 골라도 됩니다 · 사진 · 영상 · 문서"
+                ))
+                .font(Theme.caption(11))
+                .foregroundColor(Theme.faint)
+            }
+            .frame(maxWidth: .infinity)
+            Spacer(minLength: 6)
             HStack(spacing: 6) {
                 DropZoneChip(symbol: "folder.fill", text: FileTransfer.remoteDirectory, tint: Theme.accent)
                 if let deviceName {
@@ -887,8 +909,7 @@ struct FileDropZone: View {
                         tint: Theme.warning
                     )
                 }
-            }
-            HStack(spacing: 8) {
+                Spacer(minLength: 4)
                 Button {
                     onPick()
                 } label: {
@@ -901,18 +922,7 @@ struct FileDropZone: View {
                 }
                 .buttonStyle(QuietButtonStyle(compact: true))
                 .disabled(!isEnabled)
-
-                Text(L10n.t(
-                    "Finder · Photos · Desktop — drag and drop",
-                    "Finder · 사진 앱 · 바탕화면에서 그대로 끌어다 놓기"
-                ))
-                .font(Theme.caption(10))
-                .foregroundColor(Theme.faint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -982,6 +992,8 @@ struct TransferDetail: View {
                     .padding(.leading, 18)
                 }
             }
+
+            Spacer(minLength: 6)
 
             HStack(spacing: 6) {
                 DropZoneChip(symbol: "folder.fill", text: progress.destination, tint: Theme.accent)
