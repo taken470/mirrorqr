@@ -39,9 +39,12 @@ Mirroring works on macOS Sequoia, but for Android. Wireless debugging is set up 
   Settings)"*, MirrorQR shows an orange banner on **Connect** — including the POCO quirk where the
   switch turns itself off again after the reboot: *Mouse & keyboard blocked
   (Xiaomi/POCO)*, with the exact phone path and a button to the guide.
-- **FAQ inside the app** — *First setup* ends with ten expandable answers: Samsung, Xiaomi/POCO/
-  Redmi (HyperOS) and Pixel setup paths, no-mouse, letters-only, `protocol fault`, black DRM
-  screens, screen-off shortcuts, file transfer and small-window sharpness.
+- **FAQ inside the app** — *First setup* ends with eleven expandable answers: Samsung, Xiaomi/POCO/
+  Redmi (HyperOS) and Pixel setup paths, then every keyboard question under one heading with three
+  branches — mouse *and* keyboard dead (INJECT_EVENTS + reboot, then check the switch is still on),
+  letters only (ABC + Shift+Space), and “it worked, then stopped” (another app or Caps Lock put the
+  Mac back on Korean) — plus `protocol fault`, black DRM screens, screen-off shortcuts, file
+  transfer and small-window sharpness.
 - **FAQ.md · FAQ.ko.md** — the same answers, longer, in the repository, linked from both READMEs.
 
 ## What's new in 1.2.7

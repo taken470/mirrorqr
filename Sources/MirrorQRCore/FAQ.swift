@@ -59,10 +59,11 @@ public enum FAQ {
         )
     }
 
-    /// 기기별 설정(제조사 3종) → 증상별 해결(5가지) → 쓰는 법 팁(2가지).
+    /// 기기별 설정(제조사 3종) → 키보드·마우스 문의(상황별 3가지) → 그 밖의 증상 → 쓰는 법 팁.
     public static var items: [FAQItem] {
         [samsungSetup, xiaomiSetup, pixelSetup,
-         inputBlocked, lettersOnly, protocolFault, blackScreen, screenOff,
+         inputBlocked, lettersOnly, keyboardSuddenly,
+         protocolFault, blackScreen, screenOff,
          fileTransfer, smallWindowQuality]
     }
 
@@ -213,8 +214,8 @@ public enum FAQ {
             id: "input-blocked",
             symbol: "exclamationmark.triangle.fill",
             question: L10n.t(
-                "The screen shows, but the mouse and keyboard do nothing (Xiaomi / POCO / Redmi)",
-                "화면은 나오는데 마우스·키보드가 전혀 안 될 때 (샤오미·포코·레드미)"
+                "Keyboard not working ① — neither the mouse nor the keyboard works (Xiaomi / POCO / Redmi)",
+                "키보드가 안 돼요 ① — 마우스도 안 되고 키보드도 안 될 때 (샤오미·포코·레드미)"
             ),
             summary: L10n.t(
                 "Android blocked INJECT_EVENTS — turn on “USB debugging (Security settings)”, reboot once",
@@ -226,8 +227,8 @@ public enum FAQ {
                     "미러링 창에 폰 화면은 그대로 나오는데 클릭과 키가 폰에 닿지 않습니다. ~/Library/Logs/MirrorQR/scrcpy.log 에 “Injecting input events requires the caller … to have the INJECT_EVENTS permission.” 줄이 남습니다. 안드로이드의 보안 규칙이며 MirrorQR의 고장이 아닙니다."
                 ),
                 L10n.t(
-                    "MirrorQR watches for that line and shows an orange banner at the top of Connect when it appears.",
-                    "MirrorQR는 이 줄을 감지해 「연결」 화면 위에 주황색 배너를 띄웁니다."
+                    "MirrorQR watches for that line and shows an orange banner at the top of Connect when it appears. Once input works again, keep Keyboard mode on UHID (the default) — the phone sees a real USB keyboard, which is the most reliable for Hangul switching.",
+                    "MirrorQR는 이 줄을 감지해 「연결」 화면 위에 주황색 배너를 띄웁니다. 입력이 살아난 뒤에도 키보드 방식은 UHID(기본값)을 권장합니다 — 폰이 실제 USB 키보드로 인식해 한/영 전환이 가장 잘 됩니다."
                 )
             ],
             steps: [
@@ -264,8 +265,8 @@ public enum FAQ {
             id: "letters-only",
             symbol: "keyboard",
             question: L10n.t(
-                "The mouse works but letters don't type (Korean/English keyboard)",
-                "마우스는 되는데 글자만 안 쳐질 때 (한/영 키보드)"
+                "Keyboard not working ② — the mouse works but letters don't type (Korean/English keyboard)",
+                "키보드가 안 돼요 ② — 마우스는 되는데 글자만 안 칠 때 (한/영 키보드)"
             ),
             summary: L10n.t(
                 "Mac input source ABC + Shift+Space inside the mirror window; UHID ↔ SDK if needed",
@@ -305,6 +306,56 @@ public enum FAQ {
             )
         )
     }
+
+    /// 잘 되다가 갑자기 글자만 안 칠 때 — 다른 앱을 누르거나 맥 한/영 키를 잘못 누른 경우.
+    private static var keyboardSuddenly: FAQItem {
+        FAQItem(
+            id: "keyboard-suddenly",
+            symbol: "character.cursor.ibeam",
+            question: L10n.t(
+                "Keyboard not working ③ — it worked, then letters suddenly stopped",
+                "키보드가 안 돼요 ③ — 잘 되다가 갑자기 글자만 안 칠 때"
+            ),
+            summary: L10n.t(
+                "Another app or a stray Caps Lock put the Mac back on Korean — set the menu bar to ABC again",
+                "다른 앱을 눌렀거나 Caps Lock이 맥 입력기를 한글로 바꾼 것 — 메뉴 막대를 다시 ABC로"
+            ),
+            paragraphs: [
+                L10n.t(
+                    "Mouse and scroll still work and the mirror window is fine, but letters stopped arriving mid-session. The Mac input source changed under you: clicking another app (KakaoTalk, a browser, the mirror window itself after leaving it) or pressing the Mac's Korean/English key — Caps Lock with a Korean keyboard, or Ctrl+Space — puts the menu bar back on Korean, and from that moment macOS swallows the letters again.",
+                    "미러링 도중 마우스와 스크롤은 그대로인데 글자만 안 들어가기 시작한 경우입니다. 맥 입력기가 도중에 바뀐 것입니다. 카톡·브라우저 등 다른 앱을 클릭했거나, 맥의 한/영 키(한글 키보드에서는 Caps Lock, 또는 Ctrl+Space)를 무심코 눌러 메뉴 막대 입력기가 한글로 돌아가면, 그 순간부터 macOS가 글자를 다시 붙잡습니다."
+                ),
+                L10n.t(
+                    "MirrorQR switches the Mac input to ABC while the mirror window is in front, but it cannot stop you (or another app) changing it back. Numbers and brackets will still type — that is the sign.",
+                    "MirrorQR는 미러링 창을 쓰는 동안 맥 입력기를 스스로 ABC로 바꾸지만, 그 뒤에 다른 앱이나 직접 한글로 바꾸는 것까지 막지는 못합니다. 이때 숫자·괄호는 들어가고 글자만 안 들어가면 이 경우입니다."
+                )
+            ],
+            steps: [
+                L10n.t(
+                    "Look at the menu bar: the input icon shows 한 (or 漢) instead of A/ABC.",
+                    "메뉴 막대의 입력 메뉴를 보세요. A/ABC 대신 「한」(또는 漢)이 보이면 한글 상태입니다."
+                ),
+                L10n.t(
+                    "Click the mirror window once, then set the menu bar input source back to “ABC” (English). Ctrl+Space cycles it.",
+                    "미러링 창 안을 한 번 클릭한 뒤, 메뉴 막대 입력기를 다시 「ABC」(영문)로 바꿉니다. Ctrl+Space로도 돌릴 수 있습니다."
+                ),
+                L10n.t(
+                    "Use Shift+Space inside the mirror window for Korean/English on the phone — never the Mac input method.",
+                    "폰의 한/영 전환은 미러링 창 안에서 Shift+Space로 합니다. 맥 입력기로 바꾸지 않습니다."
+                ),
+                L10n.t(
+                    "Keep Connection options › “Auto-switch Mac input to ABC” on (it is by default) so returning to the window puts ABC back, and avoid Caps Lock while mirroring.",
+                    "연결 옵션 › 「맥 입력기 자동 영문(ABC) 전환」(기본 켜짐)을 켜 두면 창으로 돌아올 때 ABC로 되돌아갑니다. 미러링 중에는 Caps Lock을 누르지 마세요."
+                )
+            ],
+            path: L10n.t(
+                "macOS menu bar › input menu › ABC (Ctrl+Space cycles)",
+                "macOS 메뉴 막대 › 입력 메뉴 › ABC (Ctrl+Space로 전환)"
+            )
+        )
+    }
+
+    // MARK: - 3. 그 밖의 증상
 
     private static var protocolFault: FAQItem {
         FAQItem(

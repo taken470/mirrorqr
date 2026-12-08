@@ -345,13 +345,19 @@ enum SelfTest {
         L10n.setLanguage(language)
         let korean = language == .ko
         let faq = FAQ.items
-        check(faq.count == 10, "FAQ 10항목 — \(language.rawValue)")
+        check(faq.count == 11, "FAQ 11항목 — \(language.rawValue)")
         check(Set(faq.map(\.id)).count == faq.count, "FAQ 항목 이름 중복 없음 — \(language.rawValue)")
         check(
             faq.allSatisfy { !$0.question.isEmpty && !$0.summary.isEmpty && !$0.paragraphs.isEmpty },
             "FAQ 질문·요약·설명 채워짐 — \(language.rawValue)"
         )
         check(faq.contains { $0.id == "input-blocked" && !$0.steps.isEmpty }, "입력 차단 항목에 해결 순서 — \(language.rawValue)")
+        let keyboardItems = faq.filter { ["input-blocked", "letters-only", "keyboard-suddenly"].contains($0.id) }
+        check(keyboardItems.count == 3, "키보드 문의 3갈래 — \(language.rawValue)")
+        check(
+            keyboardItems.allSatisfy { $0.question.contains("①") || $0.question.contains("②") || $0.question.contains("③") },
+            "키보드 문의 ①②③ 표시 — \(language.rawValue)"
+        )
         check(faq.contains { $0.id == "screen-off" }, "화면 끄기 항목 — \(language.rawValue)")
         let faqText = faq.map { item in
             [item.question, item.summary, item.paragraphs.joined(separator: " "), item.steps.joined(separator: " "), item.path ?? ""]
@@ -370,7 +376,9 @@ enum SelfTest {
             (korean ? "기기 mac 사용" : "use device mac", "기기 MAC 사용"),
             (korean ? "추가 설정" : "additional settings", "개발자 옵션 경로"),
             (korean ? "권한 모니터링" : "permission monitoring", "권한 모니터링"),
-            (korean ? "재부팅" : "reboot", "1회 재부팅")
+            (korean ? "재부팅" : "reboot", "1회 재부팅"),
+            ("caps lock", "갑자기 안 될 때 — Caps Lock"),
+            (korean ? "아직 켜져 있는지" : "still on", "재부팅 뒤 스위치 재확인")
         ] {
             check(faqText.contains(needle), "FAQ — \(label) (\(language.rawValue))")
         }

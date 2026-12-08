@@ -82,7 +82,7 @@ final class FAQTests: XCTestCase {
     // MARK: 앱 안 FAQ
 
     func testFAQHasTenUniqueItems() {
-        XCTAssertEqual(FAQ.items.count, 10)
+        XCTAssertEqual(FAQ.items.count, 11)
         XCTAssertEqual(Set(FAQ.items.map(\.id)).count, FAQ.items.count)
         for item in FAQ.items {
             XCTAssertFalse(item.question.isEmpty, item.id)
@@ -97,7 +97,8 @@ final class FAQTests: XCTestCase {
             FAQ.items.map(\.id),
             [
                 "setup-samsung", "setup-xiaomi", "setup-pixel",
-                "input-blocked", "letters-only", "protocol-fault", "black-screen", "screen-off",
+                "input-blocked", "letters-only", "keyboard-suddenly",
+                "protocol-fault", "black-screen", "screen-off",
                 "file-transfer", "small-window-quality"
             ]
         )
@@ -129,6 +130,34 @@ final class FAQTests: XCTestCase {
         }
     }
 
+    func testKeyboardQuestionsAreGroupedAndBranched() {
+        let ids = FAQ.items.map(\.id)
+        guard let first = ids.firstIndex(of: "input-blocked") else {
+            return XCTFail("키보드 ①이 없습니다")
+        }
+        XCTAssertEqual(safeIndex(ids, first + 1), "letters-only")
+        XCTAssertEqual(safeIndex(ids, first + 2), "keyboard-suddenly")
+
+        L10n.setLanguage(.ko)
+        let korean = FAQ.items.filter { $0.id.hasPrefix("keyboard") || $0.id == "letters-only" || $0.id == "input-blocked" }
+        XCTAssertEqual(korean.count, 3)
+        XCTAssertTrue(korean[0].question.contains("키보드가 안 돼요 ①"))
+        XCTAssertTrue(korean[1].question.contains("②"))
+        XCTAssertTrue(korean[2].question.contains("③"))
+        XCTAssertTrue(korean[0].paragraphs.joined().contains("UHID"), "UHID 권장 안내")
+        let suddenly = korean[2].paragraphs.joined() + korean[2].steps.joined()
+        XCTAssertTrue(suddenly.contains("Caps Lock"), "갑자기 안 될 때 — Caps Lock")
+        XCTAssertTrue(suddenly.contains("한글"), "갑자기 안 될 때 — 입력기가 한글로 바뀜")
+        XCTAssertTrue(suddenly.contains("ABC"), "갑자기 안 될 때 — ABC로 되돌리기")
+        XCTAssertTrue(suddenly.contains("Shift + Space") || suddenly.contains("Shift+Space"), "창 안 Shift+Space")
+
+        L10n.setLanguage(.en)
+        let english = FAQ.items.filter { $0.id == "keyboard-suddenly" }
+        XCTAssertEqual(english.count, 1)
+        XCTAssertTrue(english[0].question.contains("①") == false)
+        XCTAssertTrue(english[0].summary.contains("Caps Lock"))
+    }
+
     func testFaultStepsStayInOrder() {
         L10n.setLanguage(.ko)
         guard let fault = FAQ.items.first(where: { $0.id == "protocol-fault" }) else {
@@ -153,6 +182,10 @@ final class FAQTests: XCTestCase {
 
     // MARK: 저장소 문서
 
+    private func safeIndex<T>(_ items: [T], _ index: Int) -> T? {
+        index >= 0 && index < items.count ? items[index] : nil
+    }
+
     private var repositoryRoot: URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()   // Tests/MirrorQRCoreTests
@@ -172,9 +205,13 @@ final class FAQTests: XCTestCase {
             let body = try read(file)
             XCTAssertGreaterThan(body.count, 4000, "\(file) 가 너무 짧습니다")
             XCTAssertEqual(
-                body.components(separatedBy: "\n### ").count - 1, 10,
-                "\(file) 의 질문 항목이 10개가 아닙니다"
+                body.components(separatedBy: "\n### ").count - 1, 9,
+                "\(file) 의 질문 항목이 9개가 아닙니다"
             )
+            for branch in ["#### 4-1.", "#### 4-2.", "#### 4-3."] {
+                XCTAssertTrue(body.contains(branch), "\(file) 에 \(branch) 갈래가 없습니다")
+            }
+            XCTAssertTrue(body.contains("Caps Lock"), "\(file) 에 Caps Lock 안내가 없습니다")
             for keyword in keywords {
                 XCTAssertTrue(body.contains(keyword), "\(file) 에 \(keyword) 가 없습니다")
             }

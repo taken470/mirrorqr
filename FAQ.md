@@ -73,7 +73,12 @@ on afterwards.
 
 ## When something doesn't work
 
-### 4. The screen shows, but the mouse and keyboard do nothing (Xiaomi / POCO / Redmi)
+### 4. “Keyboard not working / the mouse won't move either”
+
+Everything about input in one place. Read the branch that matches what you see — they look alike and
+have different fixes.
+
+#### 4-1. Neither the mouse nor the keyboard works (Xiaomi / POCO / Redmi)
 
 **What you see.** The phone's picture is perfect in the mirror window, but clicks and keys never
 arrive. `~/Library/Logs/MirrorQR/scrcpy.log` contains:
@@ -102,11 +107,15 @@ broken — the phone is refusing the events.
 5. Letters still missing? Tick **Turn off permission monitoring** at the bottom of Developer
    options and reopen the mirror window.
 
-**In the app.** MirrorQR reads that line from the scrcpy log and puts an orange banner at the top
-of **Connect** — “Mouse & keyboard blocked (Xiaomi/POCO)” — with a button to this section. The app
-cannot flip the switch for you: only the phone's own settings can.
+**Keyboard mode.** Once input works, keep **Keyboard mode = UHID** (the default): the phone sees a
+real USB keyboard, which is the most reliable for Hangul switching. Change it in Connection options
+on the Connect screen.
 
-### 5. The mouse works but letters don't type (Korean/English keyboard)
+**In the app.** MirrorQR reads that line from the scrcpy log and puts an orange banner at the top
+of **Connect** — “Mouse & keyboard blocked (Xiaomi/POCO)” — with the phone path and a button into
+this section. The app cannot flip the switch for you: only the phone's own settings can.
+
+#### 4-2. The mouse works but letters don't type
 
 **What you see.** Touch and clicks work, numbers and brackets type, but Hangul or Latin letters
 never appear — or only the first letter does.
@@ -124,12 +133,32 @@ them.
 2. Switch Korean/English **inside the phone** with `Shift + Space` in the mirror window — not with
    the Mac input method. (Gboard: Settings › Physical keyboard › *Input language switch* should be
    Shift+Space.)
-3. Still nothing? Change **Keyboard mode** on the Connect screen:
-   - **UHID** (default) — the phone sees a real USB keyboard; best Hangul switching.
-   - **SDK (stable)** — Android's keyboard API; try it when one particular app ignores UHID.
+3. Still nothing? Change **Keyboard mode** on the Connect screen: **UHID** (default, a real USB
+   keyboard) or **SDK (stable)** (Android's keyboard API — try it when one particular app ignores
+   UHID).
 4. HyperOS only: tick **Turn off permission monitoring** in Developer options.
 
-### 6. QR pairing drops at once with `protocol fault`
+#### 4-3. It worked, then letters suddenly stopped
+
+**What you see.** Mouse and scrolling still work and the window is fine, but letters stopped
+arriving mid-session — after you clicked another app, left the window, or pressed a key by accident.
+
+**Why.** The Mac input source changed under you. Clicking another app (KakaoTalk, a browser, the
+mirror window after leaving it) or pressing the Mac's Korean/English key — **Caps Lock** with a
+Korean keyboard, or `Ctrl + Space` — puts the menu bar back on Korean, and from that moment macOS
+swallows the letters again. Numbers and brackets still type: that is the sign.
+
+**Fix.**
+
+1. Look at the menu bar: the input icon shows **한** (or 漢) instead of A/ABC.
+2. Click once inside the mirror window, then set the menu bar input source back to **ABC**
+   (English). `Ctrl + Space` cycles it.
+3. Use `Shift + Space` inside the mirror window for Korean/English on the phone — never the Mac
+   input method.
+4. Keep Connection options › **Auto-switch Mac input to ABC** on (default) so coming back to the
+   window restores ABC, and avoid Caps Lock while mirroring.
+
+### 5. QR pairing drops at once with `protocol fault`
 
 **What you see.** The QR is read and then pairing ends in 0 seconds:
 
@@ -161,7 +190,7 @@ old `adb` daemon left behind by a previous version is holding port 5037.
 › Local Network › the **MirrorQR** switch. If MirrorQR is not listed, open the app once, then look
 again; if it was denied, remove it with “−” and re-add it by launching the app.
 
-### 7. Netflix, OTT and banking apps show a black screen with sound or subtitles only
+### 6. Netflix, OTT and banking apps show a black screen with sound or subtitles only
 
 **Why.** Those apps set `FLAG_SECURE`, and Android's DRM forbids every screen-capture path from
 reading their window. scrcpy receives a black frame; audio and (in some players) subtitles still
@@ -171,7 +200,7 @@ come through.
 off. A USB cable, another mirroring app and Android's built-in screen recorder produce the same
 black screen. Watch those apps on the phone itself; everything else mirrors normally.
 
-### 8. Phone screen off, watching only on the Mac
+### 7. Phone screen off, watching only on the Mac
 
 - Connection options › **Turn the phone screen off** before you start, or press
   **`Option (Alt) + O`** inside the mirror window at any time. From that moment the phone stays
@@ -186,7 +215,7 @@ black screen. Watch those apps on the phone itself; everything else mirrors norm
 
 ## Everyday use
 
-### 9. Sending files from the Mac to the phone
+### 8. Sending files from the Mac to the phone
 
 - Drag files from Finder onto the mirror window — **anywhere** on the window works — or press
   **Choose files…** in the drop zone on Connect.
@@ -195,7 +224,7 @@ black screen. Watch those apps on the phone itself; everything else mirrors norm
 - Files are saved to **`/sdcard/Download`** on the phone: open the phone's **Files** app ›
   **Downloads**.
 
-### 10. Making small-window text sharp
+### 9. Making small-window text sharp
 
 - Keep Connection options › **Crisp small window (HEVC · OpenGL)** on. It keeps the phone's
   **native resolution**, encodes H.265 at **24 Mbps** and enables OpenGL mipmap filtering, so a

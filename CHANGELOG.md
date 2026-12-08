@@ -37,14 +37,21 @@ place.
   is still on before trying again (no second reboot needed).
 - The same lines stay in *scrcpy warnings · errors*, so nothing is hidden from the log.
 
-### Ten answers inside the app
+### Eleven answers inside the app
 
-- *First setup* now ends with **Frequently asked questions**, ten expandable cards:
+- *First setup* now ends with **Frequently asked questions**, eleven expandable cards. Every
+  keyboard question sits under one heading — *“Keyboard not working / the mouse won't move either”* —
+  and splits into the branch that matches the symptom:
   - setup paths for **Samsung Galaxy**, **Xiaomi · POCO · Redmi (HyperOS/MIUI)** and **Google
     Pixel** — where Developer options and Wireless debugging hide on each, which switches to turn
     on, and which ones a reboot switches off;
-  - **no mouse or keyboard** (INJECT_EVENTS, security switch, one reboot);
-  - **letters only missing** (Mac input source ABC, Shift+Space in the window, UHID ↔ SDK);
+  - **keyboard ①: neither the mouse nor the keyboard** (INJECT_EVENTS, the security switch, one
+    reboot, then check the switch is still on — some POCO phones turn it off again — and keep UHID);
+  - **keyboard ②: the mouse works, letters don't** (Mac input source ABC, Shift+Space in the window,
+    UHID ↔ SDK);
+  - **keyboard ③: it worked, then letters suddenly stopped** (another app or a stray Caps Lock put
+    the Mac back on Korean the moment you left the window — set the menu bar to ABC again and use
+    Shift+Space inside the window);
   - **`protocol fault`** — scan from Wireless debugging, *Use device MAC*, macOS **Local Network**
     permission, **Restart adb**, IP·code pairing or one-time USB;
   - **black DRM screens** (Netflix, OTT, banking — `FLAG_SECURE`, every mirroring tool);
@@ -60,9 +67,9 @@ place.
 ### Verified
 
 - New unit tests (`FAQTests`, 11 cases) cover the detector on the real Xiaomi log line, case and
-  settings/settings variants, normal lines, banner text in both languages, the ten FAQ items and
-  their key phrases, and check that `FAQ.md` · `FAQ.ko.md` exist with ten sections and are linked
-  from the READMEs.
+  settings/settings variants, normal lines, banner text in both languages, the eleven FAQ items,
+  their key phrases and the three keyboard branches, and check that `FAQ.md` · `FAQ.ko.md` exist
+  with 4-1 to 4-3 under the keyboard heading and are linked from the READMEs.
 - `--selftest` checks the same rules in both languages and renders the new banner and FAQ card;
   macOS CI (GitHub Actions) rendered every screen again, including `09-inject-events` and
   `10-guide-faq` in English and Korean.
