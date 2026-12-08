@@ -429,7 +429,7 @@ final class AppModel: ObservableObject {
 
             // 다른 adb 가 서버를 잡고 있으면 먼저 정리한다 (키보드가 안 먹던 원인).
             var conflict = AdbConflict.none
-            let serverCheck = client.ensureServer()
+            let serverCheck = client.ensureServer(explicit: true)
             notes.append(contentsOf: serverCheck.notes)
             conflict = serverCheck.conflict
 
@@ -746,7 +746,7 @@ final class AppModel: ObservableObject {
         appendLog(L10n.t("Cleaning up adb and reconnecting…", "adb를 정리하고 다시 연결합니다…"))
         DispatchQueue.global(qos: .userInitiated).async {
             let client = AdbClient(path: adbPath)
-            let check = client.ensureServer()
+            let check = client.ensureServer(explicit: true)
             var excluding = [adbPath]
             if let bundled { excluding.append(bundled) }
             let foreign = client.foreignAdbProcesses(excluding: excluding)
@@ -785,8 +785,23 @@ final class AppModel: ObservableObject {
 
         bonjourPairing.onInstance = { [weak self] instance in
             guard let self else { return }
-            if !self.discoveredPairs.contains(where: { $0.endpoint == instance.endpoint }) {
-                self.discoveredPairs.append(instance)
+            let isNew = !self.discoveredPairs.contains(where: { $0.endpoint == instance.endpoint })
+            // 진단·화면을 위해 들리는 서비스는 모두 기록해 둔다.
+            if isNew { self.discoveredPairs.append(instance) }
+            // 지금 QR 과 같은 서비스에만 자동 페어링을 건다. 예전 QR 이나 다른 페어링
+            // 세션이 먼저 잡히면 wrongPassword 로 끝나 진짜 QR 의 페어링이 막힌다.
+            guard PairingServiceMatch.matches(
+                instance.name,
+                expected: self.credentials.serviceName
+            ) else {
+                if isNew,
+                   let notice = PairingServiceMatch.ignoredNotice(
+                       name: instance.name,
+                       expected: self.credentials.serviceName
+                   ) {
+                    self.appendLog(notice)
+                }
+                return
             }
             guard case .waiting = self.phase else { return }
             self.attemptPair(instance.endpoint, code: self.credentials.password, source: "Bonjour")
@@ -835,17 +850,13 @@ final class AppModel: ObservableObject {
                     }
                 }
                 let match = services.first { service in
-                    service.isPairing && self.serviceNameMatches(service.name, expected: expectedName)
+                    service.isPairing && PairingServiceMatch.matches(service.name, expected: expectedName)
                 }
                 if let match {
                     self.attemptPair(match.endpoint, code: self.credentials.password, source: "adb mDNS")
                 }
             }
         }
-    }
-
-    private func serviceNameMatches(_ name: String, expected: String) -> Bool {
-        name == expected || name.contains(expected) || expected.contains(name)
     }
 
     func attemptPair(_ endpoint: Endpoint, code: String, source: String) {
@@ -1176,6 +1187,17 @@ final class AppModel: ObservableObject {
         if logLines.count > 200 {
             logLines.removeFirst(logLines.count - 200)
         }
+    }
+
+    /// `최근 기록` 전체를 최신 줄부터 맨 위에 오게 클립보드로 복사한다.
+    func copyRecentLog() {
+        guard !logLines.isEmpty else {
+            showToast(L10n.t("There is no log to copy yet", "복사할 기록이 아직 없습니다"))
+            return
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(LogExport.newestFirst(logLines), forType: .string)
+        showToast(L10n.t("Copied the log — newest line first", "기록을 복사했습니다 — 최신 줄부터"))
     }
 
     private func persistOptions() {

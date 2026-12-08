@@ -14,6 +14,37 @@ place.
 
 ---
 
+## v1.2.6 — 8 December 2026
+
+**Pairs with the QR you scanned, and a log you can copy**
+
+<img src="docs/update-v1.2.6-card.png" width="720" alt="MirrorQR v1.2.6 update card (Korean UI)">
+
+### QR pairing: only the service that belongs to the QR on screen
+
+- While a QR is on screen the app watches `_adb-tls-pairing._tcp`, but a busy Wi-Fi can also carry
+  **other pairing services**: a QR scanned a minute earlier (`MirrorQR-0000`), a *pair with a
+  pairing code* session (`adb-…`) or another app's session (`studio-…`). The app used to grab
+  whichever answered first, run `adb pair` with the current password, end on *That code doesn't
+  match* and stop waiting — so the real QR never got its chance.
+- Now the mDNS name is compared with the service name written into the QR (`MirrorQR-4821`) and the
+  app **pairs only with that one**. Case, a trailing `.local.` and a suffix in brackets are
+  ignored; a name that only starts the same (`MirrorQR-48211`) is not.
+- A service that doesn't match stays in the diagnostics and is noted in the log once
+  (`Ignored another pairing service — adb-… · waiting for MirrorQR-4821`), while pairing keeps
+  waiting for the QR's own service. The once-a-second `adb mdns services` poll uses the same rule.
+
+### A log that stays readable — and copies newest first
+
+- `adb start-server` is checked every 15 seconds while the app runs. When adb was already up it
+  printed nothing, yet the app still wrote `adb start-server — ` into the log — one empty line
+  every 15 seconds, which pushed the real `adb pair` errors off the Recent log. The line is now
+  written only when adb actually prints something, when a server conflict is found, or when a
+  button checks on purpose (Clean up adb, Start mirroring).
+- The Recent log header has a **Copy** button. It copies the whole log (not just the five lines on
+  screen), **newest line first**, so a fresh error is at the very top when you paste it into a
+  message or a report.
+
 ## v1.2.5 — 8 December 2026
 
 **Files in one drop, scans from the right screen**

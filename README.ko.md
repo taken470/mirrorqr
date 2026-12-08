@@ -6,7 +6,7 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
 [![라이선스](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![업데이트 내역](https://img.shields.io/badge/업데이트_내역-v1.2.5-lightgrey)](CHANGELOG.ko.md)
+[![업데이트 내역](https://img.shields.io/badge/업데이트_내역-v1.2.6-lightgrey)](CHANGELOG.ko.md)
 [![English](https://img.shields.io/badge/README-English-blue)](README.md)
 
 안드로이드 폰 화면을 맥에 띄우고 **맥 키보드로 그대로 입력**하는 앱입니다. macOS 세쿼이아의
@@ -24,6 +24,15 @@
 > 되돌립니다(연결 옵션 → *맥 입력기 자동 영문(ABC) 전환*).
 
 ![연결 화면](docs/screenshot-ko.png)
+
+## 1.2.6 에서 달라진 것
+
+- **맞는 QR 에만 페어링** — 같은 와이파이에 남아 있는 다른 페어링 서비스(예전 QR, 「페어링 코드로
+  기기 페어링」 세션, 다른 앱)를 먼저 붙잡아 *비밀번호가 맞지 않아요* 로 끝나는 일이 없어졌습니다.
+  화면의 QR 이름과 같은 mDNS 서비스에만 페어링하고, 나머지는 기록에 한 번만 남깁니다.
+- **읽히는 기록** — 15초마다 도는 `adb start-server` 점검이 adb 가 이미 돌고 있을 때 빈 줄을
+  남기지 않아, 진짜 `adb pair` 오류가 「최근 기록」 에 남습니다.
+- **기록 복사** — 「최근 기록」 머리말의 **복사** 버튼이 기록 전체를 **최신 줄부터** 복사합니다.
 
 ## 1.2.5 에서 달라진 것
 
@@ -109,7 +118,7 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
 
 ## 설치
 
-1. Releases 에서 `MirrorQR-v1.2.5.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
+1. Releases 에서 `MirrorQR-v1.2.6.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
 2. ad-hoc 서명이라 처음 한 번 Gatekeeper 가 묻습니다 — 앱을 **오른쪽 클릭 → 「열기」**.
    그래도 막히면:
    ```bash
@@ -239,7 +248,7 @@ control.json             앱이 읽는 업데이트 피드 (docs/updates.md)
 CHANGELOG.ko.md          버전별 업데이트 내역 (한국어 · CHANGELOG.md English)
 build/make_icon.py       앱 아이콘 생성 (Pillow)
 build/make_scrcpy_icons.py  scrcpy 창 아이콘·끊김 아이콘 생성
-docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.5-*.png
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.6-*.png
 ```
 
 ## 제3자 소프트웨어

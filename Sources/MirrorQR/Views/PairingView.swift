@@ -24,7 +24,7 @@ struct PairingView: View {
                     }
                 }
                 if !model.logLines.isEmpty {
-                    LogCard(lines: model.logLines)
+                    LogCard(lines: model.logLines, onCopy: { model.copyRecentLog() })
                 }
             }
         }

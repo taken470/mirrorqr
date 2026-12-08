@@ -6,7 +6,7 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Changelog](https://img.shields.io/badge/changelog-v1.2.5-lightgrey)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/changelog-v1.2.6-lightgrey)](CHANGELOG.md)
 [![한국어](https://img.shields.io/badge/README-한국어-blue)](README.ko.md)
 
 Put your Android phone on the Mac and type on it with the Mac keyboard — the way iPhone
@@ -25,6 +25,17 @@ Mirroring works on macOS Sequoia, but for Android. Wireless debugging is set up 
 > input when you leave (Connection options → *Auto-switch Mac input to ABC*).
 
 ![Connect screen](docs/screenshot-en.png)
+
+## What's new in 1.2.6
+
+- **Pairing listens to the right QR** — a stale pairing service on the same Wi-Fi (an earlier QR,
+  a *pair with a pairing code* session, another app) is no longer tried first and left failing with
+  *That code doesn't match*. Only the mDNS service whose name matches the QR on screen is paired,
+  and anything else is noted once in the log.
+- **A log that stays readable** — the 15-second `adb start-server` check no longer writes an empty
+  line while adb is already running, so real `adb pair` errors stay in the Recent log.
+- **Copy the log** — a **Copy** button in the Recent log header copies the whole log with the
+  newest line first, ready to paste into a message.
 
 ## What's new in 1.2.5
 
@@ -114,7 +125,7 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
 
 ## Install
 
-1. Download `MirrorQR-v1.2.5.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
+1. Download `MirrorQR-v1.2.6.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
 2. The app is ad-hoc signed, so Gatekeeper asks once: **right-click the app → Open**.
    If it is still blocked:
    ```bash
@@ -250,7 +261,7 @@ Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENS
 build/ci_macos.sh        macOS build · bundle · check · package
 control.json             update feed the app reads (see docs/updates.md)
 CHANGELOG.md             what changed in every version (CHANGELOG.ko.md 한국어)
-docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.5-*.png
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.6-*.png
 ```
 
 ## Third-party software

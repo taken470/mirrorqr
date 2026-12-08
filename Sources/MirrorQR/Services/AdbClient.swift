@@ -12,10 +12,6 @@ struct AdbClient {
         return CommandRunner.run(path, arguments, timeout: timeout)
     }
 
-    private static func firstLine(_ text: String) -> String {
-        text.split(separator: "\n").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
-    }
-
     @discardableResult
     func startServer() -> String {
         run(["start-server"], timeout: 15)?.output ?? ""
@@ -24,11 +20,17 @@ struct AdbClient {
     /// 다른 경로의 adb 가 서버를 잡고 있으면 내장 adb 로 서버를 다시 시작한다.
     /// (예전 앱·Homebrew·Android Studio 의 adb 가 남아 있으면 이 앱의 adb 가 붙지 못하고,
     ///  그 상태에서는 키보드 입력까지 통째로 막힌다 — 실기기에서 확인된 원인.)
-    func ensureServer() -> (notes: [String], conflict: AdbConflict) {
+    ///
+    /// - Parameter explicit: 사용자가 직접 누른 확인(정리·미러링 시작)인지.
+    ///   배경 점검(15초)에서는 false 로 두어, adb 가 이미 깨끗하게 돌고 있을 때
+    ///   빈 `adb start-server — ` 줄이 기록을 채우지 않게 한다.
+    func ensureServer(explicit: Bool = false) -> (notes: [String], conflict: AdbConflict) {
         var notes: [String] = []
         let first = startServer()
-        notes.append("adb start-server — \(Self.firstLine(first))")
         var conflict = AdbConflictDetector.detect(in: first)
+        if AdbServerNote.shouldRecord(output: first, conflict: conflict, explicit: explicit) {
+            notes.append("adb start-server — \(AdbServerNote.firstLine(of: first))")
+        }
 
         if conflict.isDetected {
             notes.append(L10n.t(
@@ -36,9 +38,9 @@ struct AdbClient {
                 "다른 adb 서버와 충돌 — 내장 adb로 서버를 다시 시작합니다"
             ))
             let killed = run(["kill-server"], timeout: 10)?.output ?? ""
-            notes.append("adb kill-server — \(Self.firstLine(killed))")
+            notes.append("adb kill-server — \(AdbServerNote.firstLine(of: killed))")
             let second = startServer()
-            notes.append("adb start-server — \(Self.firstLine(second))")
+            notes.append("adb start-server — \(AdbServerNote.firstLine(of: second))")
             let after = AdbConflictDetector.detect(in: second)
             conflict = after
             if !after.isDetected {

@@ -377,16 +377,35 @@ struct TimelineRow: View {
 
 struct LogCard: View {
     let lines: [String]
+    var onCopy: (() -> Void)? = nil
 
     private var tail: [String] { Array(lines.suffix(5)) }
 
     var body: some View {
         Card(padding: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("Recent log", "최근 기록"))
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(Theme.faint)
-                    .tracking(0.4)
+                HStack(spacing: 8) {
+                    Text(L10n.t("Recent log", "최근 기록"))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(Theme.faint)
+                        .tracking(0.4)
+                    Spacer(minLength: 0)
+                    if let onCopy, !lines.isEmpty {
+                        Button(action: onCopy) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "doc.on.doc")
+                                    .font(.system(size: 9, weight: .semibold))
+                                Text(L10n.t("Copy", "복사"))
+                                    .font(.system(size: 10, weight: .medium))
+                            }
+                        }
+                        .buttonStyle(QuietButtonStyle(compact: true))
+                        .help(L10n.t(
+                            "Copies the whole log with the newest line at the top",
+                            "기록 전체를 최신 줄이 맨 위에 오게 복사합니다"
+                        ))
+                    }
+                }
                 if tail.isEmpty {
                     Text(L10n.t("No entries yet", "아직 기록이 없습니다"))
                         .font(Theme.monospacedSmall)

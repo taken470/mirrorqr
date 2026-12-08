@@ -197,6 +197,27 @@ enum SelfTest {
 
         let paired = PairingResult.parse(exitCode: 0, output: "Successfully paired to 192.168.0.42:37123 [guid=adb-R58M12ABCDE]")
         check(paired.isSuccess, "페어링 성공 파싱")
+
+        // QR 서비스 이름 맞추기 — 같은 와이파이의 다른 페어링 서비스에 먼저 걸리지 않게
+        check(PairingServiceMatch.matches("MirrorQR-4821", expected: "MirrorQR-4821"), "QR 서비스 이름 — 같음")
+        check(PairingServiceMatch.matches("mirrorqr-4821.local.", expected: "MirrorQR-4821"), "QR 서비스 이름 — 대소문자·도메인 무시")
+        check(!PairingServiceMatch.matches("adb-R58M12ABCDE", expected: "MirrorQR-4821"), "QR 서비스 이름 — 페어링 코드 세션은 건너뜀")
+        check(!PairingServiceMatch.matches("MirrorQR-0000", expected: "MirrorQR-4821"), "QR 서비스 이름 — 예전 QR 은 건너뜀")
+        check(PairingServiceMatch.ignoredNotice(name: "MirrorQR-4821", expected: "MirrorQR-4821") == nil, "같은 서비스는 기록 안 함")
+        check(
+            PairingServiceMatch.ignoredNotice(name: "studio-4821", expected: "MirrorQR-4821")?.contains("studio-4821") == true,
+            "다른 서비스는 이름과 함께 기록"
+        )
+
+        // adb start-server — 배경 점검의 빈 줄은 기록을 채우지 않는다
+        check(!AdbServerNote.shouldRecord(output: "", conflict: .none, explicit: false), "배경 adb 점검 — 빈 출력은 기록 안 함")
+        check(AdbServerNote.shouldRecord(output: "* daemon started successfully", conflict: .none, explicit: false), "adb 데몬 시작 출력은 기록")
+        check(AdbServerNote.shouldRecord(output: "", conflict: .none, explicit: true), "직접 확인은 기록")
+        check(AdbServerNote.firstLine(of: "* daemon started successfully\n*") == "* daemon started successfully", "adb 출력 첫 줄")
+
+        // 최근 기록 복사 — 최신 줄이 맨 위
+        check(LogExport.newestFirst(["first", "second", "third"]) == "third\nsecond\nfirst", "기록 복사 — 최신 줄이 맨 위")
+        check(LogExport.newestFirst([]) == "", "기록 복사 — 빈 기록")
         check(PairingResult.parse(exitCode: 1, output: "Failed: Wrong password or connection was dropped.") == .wrongPassword, "잘못된 비밀번호 파싱")
         check(PairingResult.parse(exitCode: 1, output: "failed to connect to '192.168.0.42:37123': Connection refused") == .unreachable(detail: "failed to connect to '192.168.0.42:37123': Connection refused"), "연결 거부 파싱")
 
