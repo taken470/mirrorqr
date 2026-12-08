@@ -3,6 +3,6 @@
   "build": "12",
   "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.8/MirrorQR-v1.2.8.zip",
   "sha256": "e8b289fa6c1ea9efe3bff013664fdddd4894a67f01200d70bda5732315a9f2ca",
-  "notes": "MirrorQR v1.2.8 — 막힌 입력을 화면에서 알려 주고, 설정 경로를 자주 묻는 질문에\n· 폰이 입력을 거부하면(샤오미·포코: 「USB 디버깅(보안 설정)」 꺼짐·재부팅 안 함) 연결 화면 위에 주황색 배너 — 「USB 디버깅(보안 설정)」을 켜고 폰을 1회 재부팅\n· 「처음 설정」에 자주 묻는 질문 열 가지 — 삼성·샤오미·픽셀 설정 경로, 마우스·키보드, 글자 입력, protocol fault, 검은 DRM 화면, 화면 끄기, 파일 전송, 작은 창 화질\n· GitHub 에 FAQ.md · FAQ.ko.md 신설 — 같은 답을 메뉴 경로·해결 순서와 함께 더 길게, 두 README 에서 바로 연결",
+  "notes": "MirrorQR v1.2.8 — 막힌 입력을 화면에서 알려 주고, 설정 경로를 자주 묻는 질문에\n· 폰이 입력을 거부하면(샤오미·포코: 「USB 디버깅(보안 설정)」 꺼짐·재부팅 안 함) 연결 화면 위에 주황색 배너 — 켜고 1회 재부팅한 뒤 그 스위치가 다시 꺼져 있지 않은지 확인\n· 「처음 설정」에 자주 묻는 질문 열한 가지 — 삼성·샤오미·픽셀 설정 경로, 키보드 문의 ①②③(마우스·키보드 둘 다 / 글자만 / 잘 되다 갑자기), protocol fault, 검은 DRM 화면, 화면 끄기, 파일 전송, 작은 창 화질\n· GitHub 에 FAQ.md · FAQ.ko.md 신설 — 같은 답을 메뉴 경로·해결 순서와 함께 더 길게, 두 README 에서 바로 연결",
   "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.8"
 }
