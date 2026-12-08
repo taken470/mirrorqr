@@ -2,7 +2,7 @@
   "version": "1.2.7",
   "build": "11",
   "url": "https://github.com/taken470/mirrorqr/releases/download/v1.2.7/MirrorQR-v1.2.7.zip",
-  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "sha256": "3e4d75dfd1e7f33f43c9dc7431410a3e049517323971bfcd4f3b623c8359a66c",
   "notes": "MirrorQR v1.2.7 — 남은 adb 를 걷어내고, 페어링은 폰이 준비될 때까지\n· 업데이트가 남긴 옛 adb 데몬 때문에 `protocol fault … Undefined error: 0` 으로 0초 만에 끊기던 페어링 — 앱이 adb kill-server → 0.5초 → start-server 뒤 한 번 더 시도하고 과정을 기록에 남깁니다\n· 사이드바 「맥 도구」에 「adb 재시작」 버튼 — 한 번 눌러 데몬을 다시 띄우고 폰을 다시 찾습니다\n· Bonjour·mDNS 가 페어링 서비스를 찾아도 0.4초 기다린 뒤 한 번만 페어링 — 폰의 TLS 소켓이 준비될 시간을 주고, 같은 주소는 중복 예약하지 않습니다\n· 「페어링이 중간에 끊겼어요」 안내에 adb 재시작·USB 한 번 연결 방법 추가",
   "release_url": "https://github.com/taken470/mirrorqr/releases/tag/v1.2.7"
 }
