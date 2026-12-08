@@ -14,6 +14,36 @@ place.
 
 ---
 
+## v1.2.7 — 8 December 2026
+
+**Pairing that survives a stale adb — and a restart button you can press**
+
+<img src="docs/update-v1.2.7-card.png" width="720" alt="MirrorQR v1.2.7 update card (Korean UI)">
+
+### Why pairing suddenly failed: the adb daemon an auto-update left behind
+
+- After several in-app updates the app bundle is replaced while an older `adb` daemon keeps
+  running in the background on `127.0.0.1:5037` — quitting MirrorQR with ⌘Q does not stop it.
+  A new `adb pair` then ended **in 0 seconds**, on the QR (Bonjour) path and on typing
+  `adb pair 192.168.0.180:33053 904588` by hand alike, with
+  `error: protocol fault (couldn't read status message): Undefined error: 0`.
+- Now, when `adb pair` fails with that daemon/handshake error, the app **restarts adb itself** —
+  `adb kill-server` → 0.5 s wait → `start-server` — and **tries the pair once more**. Every step
+  is written into the Recent log (`adb kill-server — …`, `adb start-server — …`, *Paired on the
+  second try*). A wrong password or an unreachable phone is not retried, because restarting adb
+  cannot help those.
+
+### A restart button — and 0.4 s of patience before pairing
+
+- **Mac tools** in the sidebar now has **Restart adb** next to the refresh arrow: one click kills
+  the daemon, starts the bundled `adb` again and rescans for the phone.
+- When Bonjour (or the once-a-second `adb mdns services` poll) finds the pairing service, the app
+  waits **0.4 seconds** before running `adb pair`, so the phone's TLS pairing socket is ready. The
+  same address heard twice is scheduled only once, and the timeline shows *Phone found* while it
+  waits.
+- The *Pairing was interrupted* message now points at **Restart adb** under Mac tools, and at
+  plugging the phone in over USB once.
+
 ## v1.2.6 — 8 December 2026
 
 **Pairs with the QR you scanned, and a log you can copy**

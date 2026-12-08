@@ -215,6 +215,40 @@ enum SelfTest {
         check(AdbServerNote.shouldRecord(output: "", conflict: .none, explicit: true), "직접 확인은 기록")
         check(AdbServerNote.firstLine(of: "* daemon started successfully\n*") == "* daemon started successfully", "adb 출력 첫 줄")
 
+        // v1.2.7 — protocol fault 는 adb 를 다시 시작해 한 번만 더 시도하고, Bonjour 는 0.4초 기다렸다 건다
+        let livePairFailure = "error: protocol fault (couldn't read status message): Undefined error: 0"
+        let livePairResult = PairingResult.parse(exitCode: 1, output: livePairFailure)
+        check(livePairResult == .protocolFault(detail: livePairFailure), "실기 protocol fault 파싱")
+        check(PairingRecovery.shouldRestartServer(after: livePairResult), "protocol fault — adb 재시작 뒤 재시도")
+        check(
+            PairingRecovery.shouldRestartServer(after: .unknown(detail: "couldn't read status message")),
+            "status message 오류도 재시도"
+        )
+        check(!PairingRecovery.shouldRestartServer(after: .wrongPassword), "비밀번호 오류는 재시도 안 함")
+        check(
+            !PairingRecovery.shouldRestartServer(after: .unreachable(detail: "Connection refused")),
+            "연결 거부는 재시도 안 함"
+        )
+        check(AdbRestart.delay == 0.5, "adb 재시작 대기 0.5초")
+        check(AdbRestart.kill == "kill-server" && AdbRestart.start == "start-server", "adb 재시작 순서")
+        check(PairingDebounce.delay == 0.4, "Bonjour 페어링 0.4초 지연")
+        var pairingDebounce = PairingDebounce()
+        let debounceEndpoint = Endpoint(host: "192.168.0.42", port: 37123)
+        check(pairingDebounce.offer(debounceEndpoint), "Bonjour 주소 예약")
+        check(!pairingDebounce.offer(debounceEndpoint), "같은 주소는 중복 예약하지 않음")
+        check(pairingDebounce.fire(), "예약한 페어링 한 번 실행")
+        check(!pairingDebounce.fire(), "예약은 두 번 실행되지 않음")
+        for language in AppLanguage.allCases {
+            L10n.setLanguage(language)
+            let guidance = livePairResult.guidance
+            check(
+                guidance.contains(language == .ko ? "adb 재시작" : "Restart adb"),
+                "protocol fault 안내 — adb 재시작 (\(language.rawValue))"
+            )
+            check(guidance.contains("USB"), "protocol fault 안내 — USB (\(language.rawValue))")
+        }
+        L10n.setLanguage(.ko)
+
         // 최근 기록 복사 — 최신 줄이 맨 위
         check(LogExport.newestFirst(["first", "second", "third"]) == "third\nsecond\nfirst", "기록 복사 — 최신 줄이 맨 위")
         check(LogExport.newestFirst([]) == "", "기록 복사 — 빈 기록")

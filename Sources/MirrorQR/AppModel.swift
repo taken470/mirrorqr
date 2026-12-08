@@ -102,6 +102,9 @@ final class AppModel: ObservableObject {
     private var pairingTimer: Timer?
     private var toastWorkItem: DispatchWorkItem?
     private var pairingPolling = false
+    /// Bonjour·mDNS 가 알려 준 페어링 주소 — 0.4초 뒤 한 번만 부르도록 예약을 들고 있는다.
+    private var pairingDebounce = PairingDebounce()
+    private var pendingPairWork: DispatchWorkItem?
     private var pollTick = 0
     private var adbServerChecked = false
     private var scrcpyProcess: Process?
@@ -769,6 +772,39 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: - adb 재시작 (사이드바 「맥 도구」)
+
+    /// 사용자가 직접 누르는 adb 재시작 — `kill-server` 뒤 곧바로 `start-server` 로 띄우고
+    /// 기기를 다시 찾는다. 페어링이 `protocol fault` 로 끊길 때의 처방이다.
+    func restartAdbServer() {
+        guard let adbPath = tools.adbPath else {
+            showToast(L10n.t(
+                "Mirroring tools are missing — please download the app again",
+                "미러링 도구를 찾지 못했습니다 — 앱을 다시 받아 주세요"
+            ))
+            return
+        }
+        guard !isBusy else { return }
+        isBusy = true
+        appendLog(L10n.t("Restarting adb…", "adb를 다시 시작합니다…"))
+        DispatchQueue.global(qos: .userInitiated).async {
+            let client = AdbClient(path: adbPath)
+            let lines = client.restartServer()
+            DispatchQueue.main.async {
+                for line in lines { self.appendLog(line) }
+                self.adbConflict = .none
+                self.foreignAdbProcesses = []
+                self.adbServerChecked = true
+                self.isBusy = false
+                self.showToast(L10n.t(
+                    "adb restarted — finding the phone again",
+                    "adb를 다시 시작했습니다 — 폰을 다시 찾습니다"
+                ))
+                self.refreshDevices(connectWireless: true, announce: false)
+            }
+        }
+    }
+
     // MARK: - QR 페어링
 
     func beginPairing() {
@@ -803,8 +839,8 @@ final class AppModel: ObservableObject {
                 }
                 return
             }
-            guard case .waiting = self.phase else { return }
-            self.attemptPair(instance.endpoint, code: self.credentials.password, source: "Bonjour")
+            guard self.isWaitingForPairing else { return }
+            self.scheduleAttemptPair(instance.endpoint, code: self.credentials.password, source: "Bonjour")
         }
         bonjourPairing.start()
 
@@ -832,10 +868,14 @@ final class AppModel: ObservableObject {
         pairingTimer?.invalidate()
         pairingTimer = nil
         pairingPolling = false
+        // 예약해 둔 페어링이 있으면 취소한다 (새 QR 과 섞이지 않게).
+        pendingPairWork?.cancel()
+        pendingPairWork = nil
+        pairingDebounce.clear()
     }
 
     private func pollPairing() {
-        guard case .waiting = phase, !pairingPolling, let adbPath = tools.adbPath else { return }
+        guard isWaitingForPairing, !pairingPolling, let adbPath = tools.adbPath else { return }
         pairingPolling = true
         let expectedName = credentials.serviceName
 
@@ -843,7 +883,7 @@ final class AppModel: ObservableObject {
             let services = AdbClient(path: adbPath).mdnsServices()
             DispatchQueue.main.async {
                 self.pairingPolling = false
-                guard case .waiting = self.phase else { return }
+                guard self.isWaitingForPairing else { return }
                 for service in services where service.isPairing {
                     if !self.discoveredPairs.contains(where: { $0.endpoint == service.endpoint }) {
                         self.discoveredPairs.append(BonjourInstance(name: service.name, endpoint: service.endpoint))
@@ -853,10 +893,52 @@ final class AppModel: ObservableObject {
                     service.isPairing && PairingServiceMatch.matches(service.name, expected: expectedName)
                 }
                 if let match {
-                    self.attemptPair(match.endpoint, code: self.credentials.password, source: "adb mDNS")
+                    self.scheduleAttemptPair(match.endpoint, code: self.credentials.password, source: "adb mDNS")
                 }
             }
         }
+    }
+
+    /// 아직 페어링을 걸기 전인지 (0.4초 예약을 기다리는 「폰 발견」 단계 포함).
+    private var isWaitingForPairing: Bool {
+        switch phase {
+        case .waiting, .found: return true
+        default: return false
+        }
+    }
+
+    /// 서비스를 알아낸 즉시가 아니라 **아주 잠깐(0.4초) 뒤** 페어링을 건다.
+    ///
+    /// 폰이 `_adb-tls-pairing._tcp` 를 광고한 직후에는 TLS 페어링 소켓이 아직 준비되지 않았을
+    /// 수 있다. 그때 바로 `adb pair` 를 걸면 초기 핸드셰이크가 끊긴다(v1.2.6 실기). 같은 주소로
+    /// Bonjour 통지와 1초 폴링이 겹쳐도 예약은 하나만 남긴다.
+    private func scheduleAttemptPair(_ endpoint: Endpoint, code: String, source: String) {
+        guard isWaitingForPairing else { return }
+        // 같은 주소가 이미 예약돼 있으면 중복 호출이다 — 그대로 둔다.
+        guard pairingDebounce.offer(endpoint) else { return }
+        pendingPairWork?.cancel()
+
+        // 화면에는 「폰 발견」으로 먼저 알리고, 기다리는 동안 타이머를 하나만 건다.
+        phase = .found(endpoint.text)
+        pairingNote = L10n.t(
+            "Found the phone — pairing in a moment…",
+            "폰을 찾았습니다. 잠시 뒤 자동으로 페어링합니다…"
+        )
+
+        let address = endpoint.text
+        let waitMilliseconds = Int((PairingDebounce.delay * 1000).rounded())
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.pairingDebounce.fire() else { return }
+            self.pendingPairWork = nil
+            guard case .found = self.phase else { return }
+            self.appendLog(L10n.t(
+                "Pairing \(address) — waited \(waitMilliseconds) ms so the phone is ready",
+                "\(address) 페어링 — 폰이 준비되도록 \(waitMilliseconds)ms 기다렸습니다"
+            ))
+            self.attemptPair(endpoint, code: code, source: source)
+        }
+        pendingPairWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + PairingDebounce.delay, execute: work)
     }
 
     func attemptPair(_ endpoint: Endpoint, code: String, source: String) {
@@ -882,9 +964,40 @@ final class AppModel: ObservableObject {
         appendLog("adb pair \(endpoint.text) — \(source)")
 
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = AdbClient(path: adbPath).pair(endpoint, code: trimmed)
+            let client = AdbClient(path: adbPath)
+            var result = client.pair(endpoint, code: trimmed)
+            var notes: [String] = []
+
+            // v1.2.7 — 앱을 여러 번 업데이트하는 동안 백그라운드에 남은 옛 adb 데몬이
+            // `protocol fault (couldn't read status message): Undefined error: 0` 으로 페어링을
+            // 끊는다. 그런 오류만 adb 를 내렸다 올린 뒤 **한 번만** 다시 시도한다.
+            if PairingRecovery.shouldRestartServer(after: result) {
+                DispatchQueue.main.async {
+                    guard case .pairing = self.phase else { return }
+                    self.pairingNote = L10n.t(
+                        "The adb server got in the way — restarting adb and trying once more…",
+                        "adb 서버가 방해했습니다 — adb를 다시 시작하고 한 번 더 시도합니다…"
+                    )
+                }
+                notes.append(L10n.t(
+                    "adb pair broke on a stale adb server — restarting adb and trying once more",
+                    "adb 데몬이 꼬여 페어링이 끊겼습니다 — adb를 다시 시작하고 한 번 더 시도합니다"
+                ))
+                notes.append(contentsOf: client.restartServer())
+                result = client.pair(endpoint, code: trimmed)
+                notes.append(result.isSuccess
+                    ? L10n.t("Paired on the second try", "다시 시도한 끝에 페어링했습니다")
+                    : L10n.t(
+                        "Still not pairing after the adb restart",
+                        "adb를 다시 시작해도 페어링되지 않았습니다"
+                    ))
+            }
+
+            let finalResult = result
+            let finishedNotes = notes
             DispatchQueue.main.async {
-                self.finishPairing(with: result)
+                for note in finishedNotes { self.appendLog(note) }
+                self.finishPairing(with: finalResult)
             }
         }
     }

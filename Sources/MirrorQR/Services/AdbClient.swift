@@ -17,6 +17,26 @@ struct AdbClient {
         run(["start-server"], timeout: 15)?.output ?? ""
     }
 
+    /// adb 데몬을 확실히 내렸다가 다시 띄우고, 그 과정을 기록에 남길 줄로 돌려준다.
+    ///
+    /// 앱을 자동 업데이트로 갈아 끼우는 동안 옛 adb 데몬이 남아 `adb pair` 가 `protocol fault`
+    /// 로 끊기는 일이 실기에서 확인됐다. `kill-server` 가 실패해도 `start-server` 는 반드시 부른다
+    /// (데몬이 없는 상태로 두면 다음 adb 명령이 처음부터 다시 뜨면서 또 꼬일 수 있다).
+    ///
+    /// 반환값: `adb kill-server — …`, `adb start-server — …` 두 줄.
+    func restartServer() -> [String] {
+        var lines: [String] = []
+        let killed = run([AdbRestart.kill], timeout: 10)?.output ?? ""
+        lines.append(AdbRestart.logLine(step: AdbRestart.kill, output: killed))
+
+        // 데몬이 내려간 뒤 소켓이 풀릴 시간을 준다.
+        Thread.sleep(forTimeInterval: AdbRestart.delay)
+
+        let started = startServer()
+        lines.append(AdbRestart.logLine(step: AdbRestart.start, output: started))
+        return lines
+    }
+
     /// 다른 경로의 adb 가 서버를 잡고 있으면 내장 adb 로 서버를 다시 시작한다.
     /// (예전 앱·Homebrew·Android Studio 의 adb 가 남아 있으면 이 앱의 adb 가 붙지 못하고,
     ///  그 상태에서는 키보드 입력까지 통째로 막힌다 — 실기기에서 확인된 원인.)

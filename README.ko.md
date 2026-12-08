@@ -6,7 +6,7 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
 [![라이선스](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![업데이트 내역](https://img.shields.io/badge/업데이트_내역-v1.2.6-lightgrey)](CHANGELOG.ko.md)
+[![업데이트 내역](https://img.shields.io/badge/업데이트_내역-v1.2.7-lightgrey)](CHANGELOG.ko.md)
 [![English](https://img.shields.io/badge/README-English-blue)](README.md)
 
 안드로이드 폰 화면을 맥에 띄우고 **맥 키보드로 그대로 입력**하는 앱입니다. macOS 세쿼이아의
@@ -24,6 +24,19 @@
 > 되돌립니다(연결 옵션 → *맥 입력기 자동 영문(ABC) 전환*).
 
 ![연결 화면](docs/screenshot-ko.png)
+
+## 1.2.7 에서 달라진 것
+
+- **업데이트가 남긴 adb 를 걷어냅니다** — 앱 안 업데이트를 여러 번 하면 백그라운드에 예전
+  `adb` 데몬이 남고, 그 상태에서는 QR·직접 입력 모두 `adb pair` 가 0초 만에
+  `protocol fault (couldn't read status message): Undefined error: 0` 으로 끊겼습니다. 이제 그
+  오류에는 앱이 **adb 를 스스로 다시 시작**하고(`kill-server` → 0.5초 → `start-server`)
+  **한 번 더** 페어링하며, 과정을 「최근 기록」에 남깁니다.
+- **adb 재시작 버튼** — 사이드바 *맥 도구* 에 생긴 버튼으로 데몬을 내렸다 다시 띄우고 폰을
+  다시 찾습니다.
+- **0.4초의 여유** — Bonjour·mDNS 가 페어링 서비스를 찾아도 곧바로 부르지 않고 잠깐 기다린
+  뒤 한 번만 페어링합니다(같은 주소 중복 예약 없음). *페어링이 중간에 끊겼어요* 안내가
+  **adb 재시작** 과 USB 한 번 연결을 알려 줍니다.
 
 ## 1.2.6 에서 달라진 것
 
@@ -118,7 +131,7 @@ MirrorQR 는 그 과정 전체를 `.dmg` 하나와 QR 한 번에 담았습니다
 
 ## 설치
 
-1. Releases 에서 `MirrorQR-v1.2.6.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
+1. Releases 에서 `MirrorQR-v1.2.7.dmg` 를 받아 **MirrorQR.app** 을 **Applications** 로 옮깁니다.
 2. ad-hoc 서명이라 처음 한 번 Gatekeeper 가 묻습니다 — 앱을 **오른쪽 클릭 → 「열기」**.
    그래도 막히면:
    ```bash
@@ -248,7 +261,7 @@ control.json             앱이 읽는 업데이트 피드 (docs/updates.md)
 CHANGELOG.ko.md          버전별 업데이트 내역 (한국어 · CHANGELOG.md English)
 build/make_icon.py       앱 아이콘 생성 (Pillow)
 build/make_scrcpy_icons.py  scrcpy 창 아이콘·끊김 아이콘 생성
-docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.6-*.png
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.7-*.png
 ```
 
 ## 제3자 소프트웨어

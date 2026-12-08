@@ -141,6 +141,23 @@ struct SidebarView: View {
                     .tracking(0.6)
                 Spacer()
                 Button {
+                    model.restartAdbServer()
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "bolt.horizontal.circle")
+                            .font(.system(size: 8.5, weight: .semibold))
+                        Text(L10n.t("Restart adb", "adb 재시작"))
+                            .font(.system(size: 9, weight: .semibold))
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(model.tools.isReady ? Theme.subink : Theme.faint.opacity(0.6))
+                .disabled(!model.tools.isReady || model.isBusy)
+                .help(L10n.t(
+                    "Restart the adb server — use it when pairing keeps stopping with “protocol fault”",
+                    "adb 서버를 껐다 켭니다 — 「protocol fault」로 페어링이 끊길 때 눌러 주세요"
+                ))
+                Button {
                     model.refreshTools(userInitiated: true)
                 } label: {
                     Image(systemName: "arrow.clockwise")

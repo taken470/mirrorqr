@@ -47,8 +47,8 @@ public enum PairingResult: Equatable {
             )
         case .protocolFault:
             return L10n.t(
-                "Open the phone's wireless debugging screen again, make a new QR and scan it.",
-                "폰의 무선 디버깅 화면을 다시 열고 QR을 새로 만들어 스캔해 주세요."
+                "Press “Restart adb” under Mac tools, then open the phone's wireless debugging screen again and scan a new QR. Plugging the phone in over USB once also clears it.",
+                "「맥 도구」의 「adb 재시작」을 눌러 adb를 다시 띄운 뒤, 폰의 무선 디버깅 화면을 다시 열고 QR을 새로 만들어 스캔해 주세요. 폰을 USB로 한 번 연결해도 풀립니다."
             )
         case .unknown:
             return L10n.t(
@@ -90,7 +90,10 @@ public enum PairingResult: Equatable {
             || lower.contains("no route to host") || lower.contains("timed out") {
             return .unreachable(detail: text)
         }
-        if lower.contains("protocol fault") || lower.contains("connection reset") {
+        // 실기(v1.2.6)에서 나온 문구: `error: protocol fault (couldn't read status message):
+        // Undefined error: 0` — 데몬·핸드셰이크가 끊긴 경우라 adb 재시작으로 풀린다.
+        if lower.contains("protocol fault") || lower.contains("connection reset")
+            || lower.contains("couldn't read status message") || lower.contains("undefined error") {
             return .protocolFault(detail: text)
         }
         if exitCode == 0 {

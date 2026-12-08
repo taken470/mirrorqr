@@ -6,7 +6,7 @@
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![UI](https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-blue)](https://developer.apple.com/swiftui/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Changelog](https://img.shields.io/badge/changelog-v1.2.6-lightgrey)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/changelog-v1.2.7-lightgrey)](CHANGELOG.md)
 [![한국어](https://img.shields.io/badge/README-한국어-blue)](README.ko.md)
 
 Put your Android phone on the Mac and type on it with the Mac keyboard — the way iPhone
@@ -25,6 +25,20 @@ Mirroring works on macOS Sequoia, but for Android. Wireless debugging is set up 
 > input when you leave (Connection options → *Auto-switch Mac input to ABC*).
 
 ![Connect screen](docs/screenshot-en.png)
+
+## What's new in 1.2.7
+
+- **Pairing survives a stale adb** — after several in-app updates an older `adb` daemon can be
+  left running in the background, and `adb pair` (QR or typed by hand) then dies in 0 seconds with
+  `protocol fault (couldn't read status message): Undefined error: 0`. The app now restarts adb by
+  itself (`kill-server` → 0.5 s → `start-server`) and tries the pair **once more**, logging each
+  step.
+- **Restart adb** — a new button under *Mac tools* in the sidebar kills the daemon, starts the
+  bundled adb again and rescans for the phone.
+- **0.4 s of patience** — when Bonjour or the mDNS poll finds the pairing service, the app waits
+  briefly before `adb pair` so the phone's TLS pairing socket is ready; the same address is never
+  queued twice. *Pairing was interrupted* now points at **Restart adb** and at a one-time USB
+  connection.
 
 ## What's new in 1.2.6
 
@@ -125,7 +139,7 @@ MirrorQR packages the whole path into one `.dmg` and one QR scan.
 
 ## Install
 
-1. Download `MirrorQR-v1.2.6.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
+1. Download `MirrorQR-v1.2.7.dmg` from Releases and drag **MirrorQR.app** into **Applications**.
 2. The app is ad-hoc signed, so Gatekeeper asks once: **right-click the app → Open**.
    If it is still blocked:
    ```bash
@@ -261,7 +275,7 @@ Resources/               LICENSES.txt · SOURCES.txt · NOTICE-adb.txt · LICENS
 build/ci_macos.sh        macOS build · bundle · check · package
 control.json             update feed the app reads (see docs/updates.md)
 CHANGELOG.md             what changed in every version (CHANGELOG.ko.md 한국어)
-docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.6-*.png
+docs/                    MirrorQR-demo.gif · screenshot-en/ko.png · updates.md · update-v1.2.7-*.png
 ```
 
 ## Third-party software
