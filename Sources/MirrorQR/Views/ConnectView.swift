@@ -43,7 +43,7 @@ struct ConnectView: View {
                         commandCard
                         // 화면 가운데 빈 자리를 채우는 큰 드롭존 (스크롤 안에서는 300pt, 넓으면 최대 420pt)
                         fileDropZone
-                            .frame(minHeight: 240, idealHeight: 300, maxHeight: 420)
+                            .frame(minHeight: 240, idealHeight: 300, maxHeight: 340)
                     }
                     optionsCard
                         .frame(width: 292)
