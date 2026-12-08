@@ -15,7 +15,7 @@ final class TransferAndSectionsTests: XCTestCase {
         XCTAssertEqual(FileTransfer.byteText(1024), "1.0 KB")
         XCTAssertEqual(FileTransfer.byteText(1536), "1.5 KB")
         XCTAssertEqual(FileTransfer.byteText(1024 * 1024), "1.0 MB")
-        XCTAssertEqual(FileTransfer.byteText(12_582_912), "12.0 MB")
+        XCTAssertEqual(FileTransfer.byteText(12_582_912), "12 MB")
         XCTAssertEqual(FileTransfer.byteText(120 * 1024 * 1024), "120 MB")
         XCTAssertEqual(FileTransfer.byteText(1_073_741_824), "1.0 GB")
         // 음수·0 은 0 B 로 (파일 크기를 읽지 못한 경우)

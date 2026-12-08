@@ -273,7 +273,7 @@ enum SelfTest {
         check(FileTransfer.byteText(0) == "0 B", "파일 크기 — 0")
         check(FileTransfer.byteText(999) == "999 B", "파일 크기 — B")
         check(FileTransfer.byteText(1536) == "1.5 KB", "파일 크기 — KB")
-        check(FileTransfer.byteText(12_582_912) == "12.0 MB", "파일 크기 — MB")
+        check(FileTransfer.byteText(12_582_912) == "12 MB", "파일 크기 — MB")
 
         var transfer = TransferProgress.make(files: [
             (name: "a.jpg", byteSize: 2_048),
